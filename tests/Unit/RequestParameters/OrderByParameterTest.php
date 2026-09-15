@@ -75,6 +75,27 @@ class OrderByParameterTest extends TestCase
     }
 
     /** @test */
+    public function replaces_the_orders_already_present_on_the_builder()
+    {
+        $this->builder->orderBy('default_column')->orderBy('another_default', 'desc');
+
+        $orderByParameter = new OrderByParameter(['attribute1' => 'desc'], $this->builder, $this->modelConfig);
+        $orderByParameter->run();
+
+        $this->assertEquals('select * order by "attribute1" desc', $this->builder->toSql());
+    }
+
+    /** @test */
+    public function keeps_the_orders_of_the_builder_when_it_is_not_run()
+    {
+        $this->builder->orderBy('default_column');
+
+        new OrderByParameter(['attribute1' => 'desc'], $this->builder, $this->modelConfig);
+
+        $this->assertEquals('select * order by "default_column" asc', $this->builder->toSql());
+    }
+
+    /** @test */
     public function produces_query_2()
     {
         $orderByParameter = new OrderByParameter(

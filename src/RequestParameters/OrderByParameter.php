@@ -31,8 +31,14 @@ class OrderByParameter extends AbstractParameter
         return 'order_by';
     }
 
+    /**
+     * The consumer's order_by replaces any ordering the query already carries, so a controller
+     * may set a default order and still let the request override it instead of appending to it.
+     */
     protected function appendQuery(): void
     {
+        $this->builder->reorder();
+
         foreach ($this->arguments as $column => $direction) {
             [$column, $direction] = $this->fallBackToDefaultDirection($column, $direction);
 

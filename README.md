@@ -1132,6 +1132,8 @@ Product::with(['category', 'manufacturer', 'reviews'])->get();
 
 Define a ordem dos resultados.
 
+> **Precedência:** quando a requisição traz `order_by`, ele **substitui** qualquer ordenação que a query já tenha (por exemplo, um `orderBy()` padrão definido no controller). O padrão do controller vale só quando o consumidor não envia `order_by`.
+
 **Sintaxe:**
 
 ```json
