@@ -32,6 +32,50 @@ class OrderByParameter extends AbstractParameter
     }
 
     /**
+     * Arguments arrive raw from the request, so we reject anything that isn't a
+     * usable column/direction pair before it reaches the builder. Otherwise a
+     * malformed input would surface as a TypeError or an InvalidArgumentException
+     * instead of the ApiQueryBuilderException the API already handles.
+     *
+     * @throws ApiQueryBuilderException
+     */
+    protected function areArgumentsValid(): void
+    {
+        parent::areArgumentsValid();
+
+        foreach ($this->arguments as $column => $direction) {
+            if (!is_string($direction)) {
+                throw new ApiQueryBuilderException(
+                    "Parameter '{$this->getParameterName()}' expects column names and directions as strings."
+                );
+            }
+
+            // A numeric key means the value is the column itself, with the direction defaulted later.
+            if (is_numeric($column)) {
+                if (trim($direction) === '') {
+                    throw new ApiQueryBuilderException(
+                        "Parameter '{$this->getParameterName()}' received an empty column name."
+                    );
+                }
+
+                continue;
+            }
+
+            if (trim($column) === '') {
+                throw new ApiQueryBuilderException(
+                    "Parameter '{$this->getParameterName()}' received an empty column name."
+                );
+            }
+
+            if (!in_array(strtolower($direction), ['asc', 'desc'], true)) {
+                throw new ApiQueryBuilderException(
+                    "Parameter '{$this->getParameterName()}' expects the direction of '$column' to be 'asc' or 'desc'."
+                );
+            }
+        }
+    }
+
+    /**
      * The consumer's order_by replaces any ordering the query already carries, so a controller
      * may set a default order and still let the request override it instead of appending to it.
      */
@@ -137,23 +181,10 @@ class OrderByParameter extends AbstractParameter
     }
 
     /**
-     * Join a relation table to the query.
-     *
-     * @param  string  $relationName
-     * @return void
-     */
-    protected function joinRelation(string $relationName): void
-    {
-        // Backwards-compat stub (kept to avoid breaking external overrides).
-        $model = $this->builder->getModel();
-        $relation = $this->resolveRelationOrFail($model, Str::camel($relationName), $relationName);
-        $pathKey = $relationName;
-        $relatedAlias = $this->reserveAlias($this->relationTable($relation));
-        $this->joinRelationInternal($relation, $this->parentAlias(), $relatedAlias, $pathKey);
-    }
-
-    /**
      * Join a relation by its Relation object, allowing deep chains.
+     *
+     * This is the extension point for joins: override it to change how a relation
+     * is joined for ordering.
      */
     protected function joinRelationInternal(Relation $relation, string $parentAlias, string $relatedAlias, string $pathKey): void
     {

@@ -3242,60 +3242,132 @@ O pacote inclui testes automatizados usando PHPUnit.
 ### Executar todos os testes
 
 ```bash
-composer test
+vendor/bin/phpunit tests
 ```
 
-Ou com PHPUnit diretamente:
-
-```bash
-vendor/bin/phpunit
-```
+> ⚠️ O pacote não versiona um `phpunit.xml`, então o diretório `tests` precisa ser informado
+> na linha de comando. Por esse motivo o atalho `composer test` (que executa `vendor/bin/phpunit`
+> sem argumentos) hoje não roda nenhum teste — apenas imprime a ajuda do PHPUnit.
 
 ### Executar testes específicos
 
 ```bash
-vendor/bin/phpunit --filter NomeDoTeste
+vendor/bin/phpunit tests --filter NomeDoTeste
 ```
 
 ### Estrutura de testes
 
-Os testes estão localizados em `packages/api-query-builder/tests/`:
+Os testes estão localizados em `tests/`:
 
 ```
 tests/
-├── Feature/              # Testes de integração
-│   ├── SearchTest.php
-│   ├── OrderByTest.php
-│   └── RelationTest.php
-├── Unit/                 # Testes unitários
-│   ├── OperatorTest.php
-│   └── ConfigTest.php
-└── TestCase.php         # Classe base de testes
+├── Feature/                  # Testes de integração
+│   └── SchemaTest.php
+├── Fixtures/                 # Models usados pelos testes
+├── Unit/                     # Testes unitários
+│   ├── Config/               # ModelConfigTest, OperatorsConfigTest, ...
+│   ├── Http/                 # SchemaControllerTest, SchemaRequestTest
+│   ├── RequestParameters/    # OrderByParameterTest, GroupByParameterTest, ...
+│   ├── Schema/               # QueryBuilderSchemaTest
+│   ├── SearchCallbacks/      # EqualsTest, BetweenTest, JsonSearchTest, ...
+│   ├── SQLProviders/         # SQLFunctionsTest, PgSQLFunctionsTest
+│   ├── Support/              # ColumnQualifierTest, QualifyingQueryBuilderTest
+│   ├── Traits/               # DatabaseFunctionsTest
+│   ├── Types/                # BooleanTypeTest
+│   ├── ApiQueryTest.php
+│   ├── QueryQualificationTest.php
+│   └── SearchParserTest.php
+├── DatabaseTestCase.php      # Classe base para testes que usam banco
+├── TestCase.php              # Classe base de testes
+└── TestModel.php             # Model genérico de apoio
 ```
 
 ### Criar novos testes
 
-Para adicionar novos testes, crie uma classe que estenda `TestCase`:
+Os testes do pacote vivem no namespace `PowerVending\LaravelApiQueryBuilder\Tests` e rodam
+sobre o [Orchestra Testbench](https://github.com/orchestral/testbench) — não sobre uma aplicação
+Laravel. Existem duas classes base:
+
+| Classe base | Quando usar |
+|---|---|
+| `TestCase` | Testes que só montam o `Builder` e inspecionam o SQL gerado (`$builder->toSql()`). Não toca em banco. |
+| `DatabaseTestCase` | Testes que precisam de schema real — leitura de colunas (`Schema::hasColumn`) ou execução da query. Sobe um SQLite em memória a cada teste. |
+
+Os models usados nos testes ficam em `tests/Fixtures/` — reaproveite os existentes antes de
+criar um novo.
+
+#### Teste que só inspeciona o SQL
 
 ```php
 <?php
 
-namespace Tests\Feature;
+declare(strict_types = 1);
 
-use Tests\TestCase;
-use App\Models\Product;
+namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit;
 
-class CustomFeatureTest extends TestCase
+use PowerVending\LaravelApiQueryBuilder\ApiQuery;
+use PowerVending\LaravelApiQueryBuilder\Tests\Fixtures\TerminalModel;
+use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
+
+class CustomOrderingTest extends TestCase
 {
-    public function test_custom_operator_works()
+    /** @test */
+    public function orders_by_a_related_column()
     {
-        // Arrange
-        Product::factory()->create(['name' => 'Test Product']);
-        
-        // Act
-        $result = Product::jsonSearch(['name' => 'CUSTOM:Test']);
-        
-        // Assert
-        $this->assertCount(1, $result);
+        $builder = (new TerminalModel())->newQuery();
+
+        (new ApiQuery($builder, ['order_by' => ['company.name' => 'desc']]))->search();
+
+        $this->assertStringContainsString('left join "companies"', $builder->toSql());
+        $this->assertStringContainsString('order by "companies"."name" desc', $builder->toSql());
     }
 }
+```
+
+#### Teste que executa a query no banco
+
+```php
+<?php
+
+declare(strict_types = 1);
+
+namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit;
+
+use PowerVending\LaravelApiQueryBuilder\ApiQuery;
+use PowerVending\LaravelApiQueryBuilder\Tests\DatabaseTestCase;
+use PowerVending\LaravelApiQueryBuilder\Tests\Fixtures\TerminalModel;
+
+class CustomSearchTest extends DatabaseTestCase
+{
+    /** @test */
+    public function filters_by_serial()
+    {
+        TerminalModel::create(['name' => 'Terminal A', 'serial' => 'ABC-1']);
+        TerminalModel::create(['name' => 'Terminal B', 'serial' => 'XYZ-9']);
+
+        $builder = (new TerminalModel())->newQuery();
+
+        (new ApiQuery($builder, ['search' => ['serial' => 'EQ:ABC-1']]))->search();
+
+        $this->assertCount(1, $builder->get());
+    }
+}
+```
+
+> Se o seu teste precisar de uma tabela que ainda não existe, acrescente-a em
+> `DatabaseTestCase::createSchema()`.
+
+#### Testar um parâmetro isoladamente
+
+Para cobrir um `RequestParameter` sem passar pelo `ApiQuery`, instancie-o direto — é o padrão
+usado em `tests/Unit/RequestParameters/`:
+
+```php
+$parameter = new OrderByParameter(
+    ['attribute1' => 'desc'],
+    $builder,
+    $modelConfig
+);
+
+$parameter->run();
+```
