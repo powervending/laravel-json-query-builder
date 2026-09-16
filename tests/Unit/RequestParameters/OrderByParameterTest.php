@@ -60,6 +60,105 @@ class OrderByParameterTest extends TestCase
     }
 
     /** @test */
+    public function rejects_non_string_direction()
+    {
+        $this->expectException(ApiQueryBuilderException::class);
+        $this->expectExceptionMessage("Parameter 'order_by' expects column names and directions as strings.");
+
+        $orderByParameter = new OrderByParameter(
+            ['attribute1' => ['asc']],
+            $this->builder,
+            $this->modelConfig
+        );
+        $orderByParameter->run();
+    }
+
+    /** @test */
+    public function rejects_non_string_column()
+    {
+        $this->expectException(ApiQueryBuilderException::class);
+        $this->expectExceptionMessage("Parameter 'order_by' expects column names and directions as strings.");
+
+        $orderByParameter = new OrderByParameter(
+            [10],
+            $this->builder,
+            $this->modelConfig
+        );
+        $orderByParameter->run();
+    }
+
+    /** @test */
+    public function rejects_nested_array_argument()
+    {
+        $this->expectException(ApiQueryBuilderException::class);
+
+        $orderByParameter = new OrderByParameter(
+            [['attribute1' => 'asc']],
+            $this->builder,
+            $this->modelConfig
+        );
+        $orderByParameter->run();
+    }
+
+    /** @test */
+    public function rejects_unknown_direction()
+    {
+        $this->expectException(ApiQueryBuilderException::class);
+        $this->expectExceptionMessage("Parameter 'order_by' expects the direction of 'attribute1' to be 'asc' or 'desc'.");
+
+        $orderByParameter = new OrderByParameter(
+            ['attribute1' => 'sideways'],
+            $this->builder,
+            $this->modelConfig
+        );
+        $orderByParameter->run();
+    }
+
+    /** @test */
+    public function rejects_empty_column_name()
+    {
+        $this->expectException(ApiQueryBuilderException::class);
+        $this->expectExceptionMessage("Parameter 'order_by' received an empty column name.");
+
+        $orderByParameter = new OrderByParameter(
+            ['   '],
+            $this->builder,
+            $this->modelConfig
+        );
+        $orderByParameter->run();
+    }
+
+    /** @test */
+    public function rejects_empty_column_name_with_direction()
+    {
+        $this->expectException(ApiQueryBuilderException::class);
+        $this->expectExceptionMessage("Parameter 'order_by' received an empty column name.");
+
+        $orderByParameter = new OrderByParameter(
+            ['  ' => 'asc'],
+            $this->builder,
+            $this->modelConfig
+        );
+        $orderByParameter->run();
+    }
+
+    /** @test */
+    public function accepts_direction_in_any_case()
+    {
+        $orderByParameter = new OrderByParameter(
+            ['attribute1' => 'DESC', 'attribute2' => 'Asc'],
+            $this->builder,
+            $this->modelConfig
+        );
+        $orderByParameter->run();
+
+        $this->assertStringContainsString(
+            'order by "attribute1" desc, "attribute2" asc',
+            $this->builder->toSql()
+        );
+    }
+
+    /** @test */
     public function produces_query()
     {
         $orderByParameter = new OrderByParameter(
@@ -72,6 +171,27 @@ class OrderByParameterTest extends TestCase
         $query = 'select * order by "attribute1" asc, "attribute2" desc';
 
         $this->assertEquals($query, $this->builder->toSql());
+    }
+
+    /** @test */
+    public function replaces_the_orders_already_present_on_the_builder()
+    {
+        $this->builder->orderBy('default_column')->orderBy('another_default', 'desc');
+
+        $orderByParameter = new OrderByParameter(['attribute1' => 'desc'], $this->builder, $this->modelConfig);
+        $orderByParameter->run();
+
+        $this->assertEquals('select * order by "attribute1" desc', $this->builder->toSql());
+    }
+
+    /** @test */
+    public function keeps_the_orders_of_the_builder_when_it_is_not_run()
+    {
+        $this->builder->orderBy('default_column');
+
+        new OrderByParameter(['attribute1' => 'desc'], $this->builder, $this->modelConfig);
+
+        $this->assertEquals('select * order by "default_column" asc', $this->builder->toSql());
     }
 
     /** @test */
