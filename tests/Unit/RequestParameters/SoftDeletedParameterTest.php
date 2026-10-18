@@ -7,6 +7,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\RequestParameters;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\RequestParameters\SoftDeletedParameter;
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
@@ -26,7 +27,7 @@ class SoftDeletedParameterTest extends TestCase
         $this->modelConfig = Mockery::mock(ModelConfig::class);
     }
 
-    /** @test */
+    #[Test]
     public function has_a_name()
     {
         $countParameter = new SoftDeletedParameter([], $this->builder, $this->modelConfig);
@@ -34,7 +35,7 @@ class SoftDeletedParameterTest extends TestCase
         $this->assertEquals('soft_deleted', $countParameter::getParameterName());
     }
 
-    /** @test */
+    #[Test]
     public function accepts_valid_arguments()
     {
         foreach ([1, '1', true, 'true'] as $validArgument) {
@@ -45,7 +46,7 @@ class SoftDeletedParameterTest extends TestCase
         $this->assertTrue(true);
     }
 
-    /** @test */
+    #[Test]
     public function rejects_non_bool_argument()
     {
         $this->expectException(Exception::class);
@@ -54,7 +55,7 @@ class SoftDeletedParameterTest extends TestCase
         $countParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function rejects_multiple_arguments()
     {
         $this->expectException(Exception::class);

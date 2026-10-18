@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\Schema;
 
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException;
 use PowerVending\LaravelApiQueryBuilder\Schema\QueryBuilderSchema;
 use PowerVending\LaravelApiQueryBuilder\SearchCallbacks\{Equals, GreaterThan, NotEquals};
@@ -12,7 +13,7 @@ use PowerVending\LaravelApiQueryBuilder\Tests\{TestCase, TestModel};
 
 class QueryBuilderSchemaTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function normalizes_varchar_type_and_uses_text_operators()
     {
         Schema::shouldReceive('hasTable')->andReturn(true);
@@ -35,7 +36,7 @@ class QueryBuilderSchemaTest extends TestCase
         $this->assertNotContains('NB', $operators);
     }
 
-    /** @test */
+    #[Test]
     public function json_type_includes_json_and_text_operators_but_not_comparable_ones()
     {
         Schema::shouldReceive('hasTable')->andReturn(true);
@@ -59,7 +60,7 @@ class QueryBuilderSchemaTest extends TestCase
         $this->assertNotContains('NB', $operators);
     }
 
-    /** @test */
+    #[Test]
     public function builds_nested_relations_tree_from_relation_paths()
     {
         config(['api-query-builder.model_options' => [
@@ -84,7 +85,7 @@ class QueryBuilderSchemaTest extends TestCase
         $this->assertArrayHasKey('nested', $schema['relations']['related']['relations']);
     }
 
-    /** @test */
+    #[Test]
     public function uses_cast_operators_when_configured_for_column_type()
     {
         config(['api-query-builder.cast_operators' => [
@@ -105,7 +106,7 @@ class QueryBuilderSchemaTest extends TestCase
         $this->assertNotContains('LIKE', $operators);
     }
 
-    /** @test */
+    #[Test]
     public function cast_operators_result_is_sorted_alphabetically()
     {
         config(['api-query-builder.cast_operators' => [
@@ -123,7 +124,7 @@ class QueryBuilderSchemaTest extends TestCase
         $this->assertEquals(['EQ', 'GT', 'NE'], $operators);
     }
 
-    /** @test */
+    #[Test]
     public function falls_back_to_normal_flow_when_type_not_in_cast_operators()
     {
         config(['api-query-builder.cast_operators' => [
@@ -145,7 +146,7 @@ class QueryBuilderSchemaTest extends TestCase
         $this->assertNotContains('LIKE', $operators);
     }
 
-    /** @test */
+    #[Test]
     public function uses_cast_operators_when_key_is_a_class_name()
     {
         $castClass = 'App\\Casts\\DynamicConfiguration';
@@ -168,7 +169,7 @@ class QueryBuilderSchemaTest extends TestCase
         $this->assertNotContains('LIKE', $operators);
     }
 
-    /** @test */
+    #[Test]
     public function throws_invalid_relation_exception_when_relation_does_not_exist()
     {
         Schema::shouldReceive('hasTable')->andReturn(true);
@@ -186,7 +187,7 @@ class QueryBuilderSchemaTest extends TestCase
         QueryBuilderSchema::forModel(new TestModel(), ['related.invalid']);
     }
 
-    /** @test */
+    #[Test]
     public function throws_invalid_relation_exception_when_relation_is_forbidden_by_model_options()
     {
         config(['api-query-builder.model_options' => [

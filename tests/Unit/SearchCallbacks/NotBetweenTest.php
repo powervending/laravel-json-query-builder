@@ -7,6 +7,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\SearchCallbacks;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\SearchCallbacks\NotBetween;
 use PowerVending\LaravelApiQueryBuilder\SearchParser;
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
@@ -32,7 +33,7 @@ class NotBetweenTest extends TestCase
         $this->searchParser->shouldReceive('isModelRelation')->andReturn(false);
     }
 
-    /** @test */
+    #[Test]
     public function produces_query()
     {
         $this->searchParser->values = ['123', '456'];
@@ -44,7 +45,7 @@ class NotBetweenTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function fails_on_one_parameter()
     {
         $this->expectException(Exception::class);
@@ -54,7 +55,7 @@ class NotBetweenTest extends TestCase
         new NotBetween($this->builder, $this->searchParser);
     }
 
-    /** @test */
+    #[Test]
     public function fails_on_more_than_two_parameters()
     {
         $this->expectException(Exception::class);

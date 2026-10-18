@@ -6,6 +6,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\SearchCallbacks;
 
 use Illuminate\Database\Eloquent\Builder;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\ApiQueryBuilderException;
 use PowerVending\LaravelApiQueryBuilder\SearchCallbacks\JsonSearch;
 use PowerVending\LaravelApiQueryBuilder\SearchParser;
@@ -29,7 +30,7 @@ class JsonSearchTest extends TestCase
         $this->searchParser->shouldReceive('isModelRelation')->andReturn(false);
     }
 
-    /** @test */
+    #[Test]
     public function produces_json_search_query_with_wildcard_binding()
     {
         $this->searchParser->values = ['%bluetooth%'];
@@ -40,7 +41,7 @@ class JsonSearchTest extends TestCase
         $this->assertEquals(['%bluetooth%'], $this->builder->getBindings());
     }
 
-    /** @test */
+    #[Test]
     public function produces_or_where_raw_for_multiple_values()
     {
         $this->searchParser->values = ['%bluetooth%', '%wifi%'];
@@ -53,7 +54,7 @@ class JsonSearchTest extends TestCase
         $this->assertEquals(['%bluetooth%', '%wifi%'], $this->builder->getBindings());
     }
 
-    /** @test */
+    #[Test]
     public function throws_when_no_valid_arguments_provided()
     {
         $this->expectException(ApiQueryBuilderException::class);
@@ -64,7 +65,7 @@ class JsonSearchTest extends TestCase
         new JsonSearch($this->builder, $this->searchParser);
     }
 
-    /** @test */
+    #[Test]
     public function throws_on_negated_value_micro_operator()
     {
         $this->expectException(ApiQueryBuilderException::class);
@@ -75,7 +76,7 @@ class JsonSearchTest extends TestCase
         new JsonSearch($this->builder, $this->searchParser);
     }
 
-    /** @test */
+    #[Test]
     public function throws_on_null_micro_operator()
     {
         $this->expectException(ApiQueryBuilderException::class);
@@ -86,7 +87,7 @@ class JsonSearchTest extends TestCase
         new JsonSearch($this->builder, $this->searchParser);
     }
 
-    /** @test */
+    #[Test]
     public function throws_on_not_null_micro_operator()
     {
         $this->expectException(ApiQueryBuilderException::class);

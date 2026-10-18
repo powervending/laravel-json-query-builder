@@ -6,6 +6,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\Parsers;
 
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\ApiQuery;
 use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException;
@@ -25,7 +26,7 @@ class ApiQueryTest extends TestCase
         $this->builder->setModel(new TestModel());
     }
 
-    /** @test */
+    #[Test]
     public function throws_on_existing_models()
     {
         $this->expectException(Exception::class);
@@ -35,7 +36,7 @@ class ApiQueryTest extends TestCase
         new ApiQuery($this->builder, []);
     }
 
-    /** @test */
+    #[Test]
     public function searches_single_attribute()
     {
         $input = [
@@ -52,7 +53,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function searches_multiple_attributes()
     {
         $input = [
@@ -70,7 +71,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function searches_negated_attributes()
     {
         $input = [
@@ -87,7 +88,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function searches_wildcard_attributes()
     {
         $input = [
@@ -104,7 +105,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function searches_with_all_operators()
     {
         $input = [
@@ -128,7 +129,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function searches_with_or_micro_operator()
     {
         $input = [
@@ -145,7 +146,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function searches_with_and_micro_operator()
     {
         $input = [
@@ -162,7 +163,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function selects_only_given_attributes()
     {
         $input = [
@@ -177,7 +178,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function selects_all_attributes_except_given_ones()
     {
         config(['api-query-builder.model_options' => [
@@ -198,7 +199,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function orders_by_attributes()
     {
         $input = [
@@ -217,7 +218,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function groups_by_attributes()
     {
         $input = [
@@ -232,7 +233,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_group_by_columns_when_ordering_by_relation()
     {
         $input = [
@@ -251,7 +252,7 @@ class ApiQueryTest extends TestCase
         $this->assertStringContainsString('group by "test"."created_at"', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_simple_returns_columns_but_not_raw_expressions_when_ordering_by_relation()
     {
         $input = [
@@ -271,7 +272,7 @@ class ApiQueryTest extends TestCase
         $this->assertStringNotContainsString('"test".count("status")', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_custom_field_identificator_when_ordering_by_relation()
     {
         $input = [
@@ -295,7 +296,7 @@ class ApiQueryTest extends TestCase
         $this->assertStringContainsString('"test"."value" in (?)', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function limits_and_offsets_results()
     {
         $input = [
@@ -311,7 +312,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function counts_results()
     {
         $input = [
@@ -326,7 +327,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function uses_top_level_logical_operator_for_complex_queries()
     {
         $input = [
@@ -346,7 +347,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function uses_top_level_logical_operator_for_complex_recursive_queries()
     {
         $input = [
@@ -370,7 +371,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function can_recurse_absurdly_deep()
     {
         $input = [
@@ -407,7 +408,7 @@ class ApiQueryTest extends TestCase
         $this->assertEquals($sql, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_main_model_search_columns_when_ordering_by_relation()
     {
         $input = [
@@ -428,7 +429,7 @@ class ApiQueryTest extends TestCase
         $this->assertStringContainsString('"test"."created_at" between ? and ?', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function throws_on_invalid_relation_in_search_filter()
     {
         $this->expectException(InvalidRelationException::class);
@@ -447,7 +448,7 @@ class ApiQueryTest extends TestCase
         $jsonQuery->search();
     }
 
-    /** @test */
+    #[Test]
     public function throws_on_invalid_relation_in_dot_notation_search_filter()
     {
         $this->expectException(InvalidRelationException::class);
@@ -462,7 +463,7 @@ class ApiQueryTest extends TestCase
         $jsonQuery->search();
     }
 
-    /** @test */
+    #[Test]
     public function can_search_by_relation_column_using_dot_notation()
     {
         $input = [
@@ -481,7 +482,7 @@ class ApiQueryTest extends TestCase
         $this->assertStringNotContainsString('"test"."description"', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function search_by_belongs_to_relation_column_uses_related_table_not_parent()
     {
         $input = [
@@ -500,7 +501,7 @@ class ApiQueryTest extends TestCase
         $this->assertStringNotContainsString('"test"."id" in (?)', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function throws_on_invalid_relation_in_doesnt_have_relations()
     {
         $this->expectException(InvalidRelationException::class);
@@ -515,7 +516,7 @@ class ApiQueryTest extends TestCase
         $jsonQuery->search();
     }
 
-    /** @test */
+    #[Test]
     public function can_query_by_many_to_many_relationships()
     {
         $input = [

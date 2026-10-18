@@ -4,13 +4,14 @@ declare(strict_types = 1);
 
 namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\ApiQueryServiceProvider;
 use PowerVending\LaravelApiQueryBuilder\Http\Controllers\SchemaController;
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
 
 class ApiQueryServiceProviderTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function validates_package_action_matrix()
     {
         $provider = new ApiQueryServiceProvider($this->app);

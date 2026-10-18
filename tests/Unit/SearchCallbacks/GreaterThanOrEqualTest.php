@@ -6,6 +6,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\SearchCallbacks;
 
 use Illuminate\Database\Eloquent\Builder;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\SearchCallbacks\GreaterThanOrEqual;
 use PowerVending\LaravelApiQueryBuilder\SearchParser;
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
@@ -31,7 +32,7 @@ class GreaterThanOrEqualTest extends TestCase
         $this->searchParser->shouldReceive('isModelRelation')->andReturn(false);
     }
 
-    /** @test */
+    #[Test]
     public function produces_query()
     {
         $this->searchParser->values = ['123'];

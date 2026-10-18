@@ -6,6 +6,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Feature;
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Tests\{TestCase, TestModel};
 
 class SchemaTest extends TestCase
@@ -97,7 +98,7 @@ class SchemaTest extends TestCase
         parent::tearDown();
     }
 
-    /** @test */
+    #[Test]
     public function returns_schema_with_expected_top_level_structure()
     {
         $response = $this->getJson('/api-query-builder/tests/schema');
@@ -114,7 +115,7 @@ class SchemaTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function returns_expected_comparable_operators_for_numeric_and_boolean_columns()
     {
         $payload = $this->getSchemaPayload();
@@ -131,7 +132,7 @@ class SchemaTest extends TestCase
         $this->assertSame($expectedComparableOperators, $enabledOperators);
     }
 
-    /** @test */
+    #[Test]
     public function returns_expected_text_operators_for_varchar_columns()
     {
         $payload = $this->getSchemaPayload();
@@ -144,7 +145,7 @@ class SchemaTest extends TestCase
         $this->assertSame($expectedTextOperators, $serialOperators);
     }
 
-    /** @test */
+    #[Test]
     public function returns_expected_json_operators_for_json_columns()
     {
         $payload = $this->getSchemaPayload();
@@ -157,7 +158,7 @@ class SchemaTest extends TestCase
         $this->assertSame($expectedJsonOperators, $metaOperators);
     }
 
-    /** @test */
+    #[Test]
     public function returns_expected_nested_relations_from_model_options()
     {
         $payload = $this->getSchemaPayload();
@@ -166,7 +167,7 @@ class SchemaTest extends TestCase
         $this->assertSame('related', $payload['relations']['related']['table']);
     }
 
-    /** @test */
+    #[Test]
     public function merges_relations_query_param_with_configured_relations()
     {
         $response = $this->getJson('/api-query-builder/tests/schema?relations[]=related');
@@ -180,7 +181,7 @@ class SchemaTest extends TestCase
         $this->assertArrayHasKey('company', $payload['relations']);
     }
 
-    /** @test */
+    #[Test]
     public function expands_requested_relation_with_all_auto_discovered_descendants()
     {
         $response = $this->getJson('/api-query-builder/tests/schema?relations[]=company');
@@ -194,7 +195,7 @@ class SchemaTest extends TestCase
         $this->assertArrayHasKey('users', $payload['relations']['company']['relations']);
     }
 
-    /** @test */
+    #[Test]
     public function expands_only_first_level_for_each_node_in_requested_path()
     {
         $response = $this->getJson('/api-query-builder/tests/schema?relations[]=company.users');
@@ -209,7 +210,7 @@ class SchemaTest extends TestCase
         $this->assertArrayHasKey('profile', $payload['relations']['company']['relations']['users']['relations']);
     }
 
-    /** @test */
+    #[Test]
     public function auto_discovers_relations_when_not_configured_in_model_options()
     {
         config(['api-query-builder.model_options' => []]);
@@ -227,7 +228,7 @@ class SchemaTest extends TestCase
         $this->assertArrayHasKey('tags', $payload['relations']);
     }
 
-    /** @test */
+    #[Test]
     public function returns_relations_in_alphabetical_order_at_every_level()
     {
         $response = $this->getJson('/api-query-builder/tests/schema?relations[]=company.users');
@@ -257,7 +258,7 @@ class SchemaTest extends TestCase
         return $payload;
     }
 
-    /** @test */
+    #[Test]
     public function returns_not_found_for_non_exposed_resource()
     {
         $response = $this->getJson('/api-query-builder/missing/schema');

@@ -7,6 +7,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\Config;
 use App\Casts\{DynamicConfiguration, DynamicProperty};
 use Illuminate\Database\Eloquent\Model;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
 
@@ -21,7 +22,7 @@ class ModelConfigTest extends TestCase
         $this->model = Mockery::mock(Model::class);
     }
 
-    /** @test */
+    #[Test]
     public function model_has_config()
     {
         config(['api-query-builder.model_options' => [
@@ -33,7 +34,7 @@ class ModelConfigTest extends TestCase
         $this->assertTrue($modelConfig->hasConfig());
     }
 
-    /** @test */
+    #[Test]
     public function has_returns_config_set()
     {
         config(['api-query-builder.model_options' => [
@@ -45,7 +46,7 @@ class ModelConfigTest extends TestCase
         $this->assertEquals(['123'], $modelConfig->getReturns());
     }
 
-    /** @test */
+    #[Test]
     public function has_default_returns_config_set()
     {
         $modelConfig = new ModelConfig($this->model);
@@ -53,7 +54,7 @@ class ModelConfigTest extends TestCase
         $this->assertEquals(['*'], $modelConfig->getReturns());
     }
 
-    /** @test */
+    #[Test]
     public function has_order_by_config_set()
     {
         config(['api-query-builder.model_options' => [
@@ -69,7 +70,7 @@ class ModelConfigTest extends TestCase
         $this->assertEquals(['attribute=asc'], $modelConfig->getOrderBy());
     }
 
-    /** @test */
+    #[Test]
     public function has_default_order_by_config_set()
     {
         $modelConfig = new ModelConfig($this->model);
@@ -77,7 +78,7 @@ class ModelConfigTest extends TestCase
         $this->assertEquals([], $modelConfig->getOrderBy());
     }
 
-    /** @test */
+    #[Test]
     public function resolves_dynamic_configuration_cast_to_custom_type()
     {
         $this->model->shouldReceive('getCasts')->andReturn([
@@ -89,7 +90,7 @@ class ModelConfigTest extends TestCase
         $this->assertEquals(DynamicConfiguration::class, $modelConfig->getTypeFromCast('value'));
     }
 
-    /** @test */
+    #[Test]
     public function resolves_dynamic_property_cast_to_custom_type()
     {
         $this->model->shouldReceive('getCasts')->andReturn([
