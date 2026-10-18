@@ -3297,9 +3297,9 @@ Laravel. Existem duas classes base:
 Os models usados nos testes ficam em `tests/Fixtures/` — reaproveite os existentes antes de
 criar um novo.
 
-Marque cada método de teste com o atributo `#[Test]` (`PHPUnit\Framework\Attributes\Test`),
-como nos exemplos abaixo. Não use a anotação `/** @test */`: do PHPUnit 12 em diante ela é
-ignorada e o teste deixa de rodar sem acusar falha.
+Um método só roda como teste se tiver o atributo `#[Test]` (`PHPUnit\Framework\Attributes\Test`),
+como nos exemplos abaixo, ou se o nome começar com `test`. Não use a anotação `/** @test */`:
+do PHPUnit 12 em diante ela é ignorada e o teste deixa de rodar sem acusar falha.
 
 #### Teste que só inspeciona o SQL
 
