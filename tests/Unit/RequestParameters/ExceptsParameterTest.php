@@ -7,6 +7,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\RequestParameters;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\RequestParameters\ExceptsParameter;
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
@@ -26,7 +27,7 @@ class ExceptsParameterTest extends TestCase
         $this->modelConfig = Mockery::mock(ModelConfig::class);
     }
 
-    /** @test */
+    #[Test]
     public function has_a_name()
     {
         $exceptsParameter = new ExceptsParameter([], $this->builder, $this->modelConfig);
@@ -34,7 +35,7 @@ class ExceptsParameterTest extends TestCase
         $this->assertEquals('excepts', $exceptsParameter::getParameterName());
     }
 
-    /** @test */
+    #[Test]
     public function accepts_valid_arguments()
     {
         $this->modelConfig
@@ -52,7 +53,7 @@ class ExceptsParameterTest extends TestCase
         $this->assertTrue(true);
     }
 
-    /** @test */
+    #[Test]
     public function rejects_empty_argument()
     {
         $this->expectException(Exception::class);
@@ -61,7 +62,7 @@ class ExceptsParameterTest extends TestCase
         $exceptsParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function produces_query_using_returns_config()
     {
         $this->modelConfig
@@ -81,7 +82,7 @@ class ExceptsParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_query_using_model_columns_when_returns_is_wildcard()
     {
         $this->modelConfig

@@ -5,13 +5,14 @@ declare(strict_types = 1);
 namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\Config;
 
 use Exception;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Config\OperatorsConfig;
 use PowerVending\LaravelApiQueryBuilder\SearchCallbacks\Equals;
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
 
 class OperatorsConfigTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function passes_on_valid_config()
     {
         $operators = new OperatorsConfig();
@@ -19,7 +20,7 @@ class OperatorsConfigTest extends TestCase
         $this->assertNotEmpty($operators->registered);
     }
 
-    /** @test */
+    #[Test]
     public function throws_on_missing_config()
     {
         $this->expectException(Exception::class);
@@ -29,7 +30,7 @@ class OperatorsConfigTest extends TestCase
         new OperatorsConfig();
     }
 
-    /** @test */
+    #[Test]
     public function returns_registered_operators()
     {
         $operatorsConfig = new OperatorsConfig();
@@ -39,7 +40,7 @@ class OperatorsConfigTest extends TestCase
         $this->assertEquals($expected, $operatorsConfig->getOperators());
     }
 
-    /** @test */
+    #[Test]
     public function returns_class_from_given_operator()
     {
         $operatorsConfig = new OperatorsConfig();
@@ -47,7 +48,7 @@ class OperatorsConfigTest extends TestCase
         $this->assertEquals(Equals::class, $operatorsConfig->getCallbackClassFromOperator('EQ:'));
     }
 
-    /** @test */
+    #[Test]
     public function throws_exception_on_non_existing_operator()
     {
         $this->expectException(Exception::class);

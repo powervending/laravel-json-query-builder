@@ -4,12 +4,13 @@ declare(strict_types = 1);
 
 namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\Http\Requests;
 
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Http\Requests\SchemaRequest;
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
 
 class SchemaRequestTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function authorizes_request()
     {
         $request = new SchemaRequest();
@@ -17,7 +18,7 @@ class SchemaRequestTest extends TestCase
         $this->assertTrue($request->authorize());
     }
 
-    /** @test */
+    #[Test]
     public function exposes_expected_validation_rules()
     {
         $request = new SchemaRequest();

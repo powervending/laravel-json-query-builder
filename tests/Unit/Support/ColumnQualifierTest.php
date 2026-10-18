@@ -6,12 +6,13 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\Support;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Support\ColumnQualifier;
 use PowerVending\LaravelApiQueryBuilder\Tests\{TestCase, TestModel};
 
 class ColumnQualifierTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function qualifies_simple_column_with_model_table()
     {
         $builder = (new TestModel())->newQuery();
@@ -19,7 +20,7 @@ class ColumnQualifierTest extends TestCase
         $this->assertSame('test.created_at', ColumnQualifier::qualify($builder, 'created_at'));
     }
 
-    /** @test */
+    #[Test]
     public function leaves_already_qualified_columns_unchanged()
     {
         $builder = (new TestModel())->newQuery();
@@ -27,7 +28,7 @@ class ColumnQualifierTest extends TestCase
         $this->assertSame('companies.name', ColumnQualifier::qualify($builder, 'companies.name'));
     }
 
-    /** @test */
+    #[Test]
     public function returns_column_unchanged_when_builder_has_no_model()
     {
         $builder = app(Builder::class);
@@ -35,14 +36,14 @@ class ColumnQualifierTest extends TestCase
         $this->assertSame('created_at', ColumnQualifier::qualify($builder, 'created_at'));
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_simple_select_columns_with_parent_table()
     {
         $this->assertSame('test.id', ColumnQualifier::qualifyForSelect('id', 'test'));
         $this->assertSame('test."name"', ColumnQualifier::qualifyForSelect('"name"', 'test'));
     }
 
-    /** @test */
+    #[Test]
     public function leaves_select_expressions_and_qualified_columns_unchanged()
     {
         $expression = DB::raw('count("status") as count_status');
@@ -56,7 +57,7 @@ class ColumnQualifierTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_with_the_query_alias_instead_of_the_model_table()
     {
         $builder = (new TestModel())->newQuery()->from('test as t');
@@ -65,7 +66,7 @@ class ColumnQualifierTest extends TestCase
         $this->assertSame('t', ColumnQualifier::tableAlias($builder));
     }
 
-    /** @test */
+    #[Test]
     public function lists_the_from_and_every_joined_table()
     {
         $builder = (new TestModel())->newQuery()
@@ -75,7 +76,7 @@ class ColumnQualifierTest extends TestCase
         $this->assertSame(['test', 'related', 'n'], ColumnQualifier::knownTableAliases($builder));
     }
 
-    /** @test */
+    #[Test]
     public function detects_columns_prefixed_with_a_table_reachable_by_the_query()
     {
         $builder = (new TestModel())->newQuery()->leftJoin('related', 'related.id', '=', 'test.related_id');
@@ -86,7 +87,7 @@ class ColumnQualifierTest extends TestCase
         $this->assertFalse(ColumnQualifier::isQualifiedWithKnownTable($builder, 'name'));
     }
 
-    /** @test */
+    #[Test]
     public function returns_table_alias_as_null_when_builder_has_no_model_and_no_from()
     {
         $this->assertNull(ColumnQualifier::tableAlias(app(Builder::class)));

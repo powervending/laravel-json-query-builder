@@ -7,6 +7,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\RequestParameters;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException;
 use PowerVending\LaravelApiQueryBuilder\RequestParameters\RelationsParameter;
@@ -28,7 +29,7 @@ class RelationsParameterTest extends TestCase
         $this->modelConfig = Mockery::mock(ModelConfig::class);
     }
 
-    /** @test */
+    #[Test]
     public function has_a_name()
     {
         $relationsParameter = new RelationsParameter([], $this->builder, $this->modelConfig);
@@ -36,7 +37,7 @@ class RelationsParameterTest extends TestCase
         $this->assertEquals('relations', $relationsParameter::getParameterName());
     }
 
-    /** @test */
+    #[Test]
     public function accepts_valid_arguments()
     {
         $relationsParameter = new RelationsParameter(
@@ -49,7 +50,7 @@ class RelationsParameterTest extends TestCase
         $this->assertTrue(true);
     }
 
-    /** @test */
+    #[Test]
     public function rejects_empty_argument()
     {
         $this->expectException(Exception::class);
@@ -58,7 +59,7 @@ class RelationsParameterTest extends TestCase
         $relationsParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function relations_do_not_produce_query_like_this_so_this_test_is_useless()
     {
         $relationsParameter = new RelationsParameter(
@@ -73,7 +74,7 @@ class RelationsParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function accepts_relation_with_configuration_object()
     {
         $relationsParameter = new RelationsParameter(
@@ -95,7 +96,7 @@ class RelationsParameterTest extends TestCase
         $this->assertTrue(true);
     }
 
-    /** @test */
+    #[Test]
     public function accepts_multiple_configured_relations()
     {
         $relationsParameter = new RelationsParameter(
@@ -122,7 +123,7 @@ class RelationsParameterTest extends TestCase
         $this->assertTrue(true);
     }
 
-    /** @test */
+    #[Test]
     public function throws_on_invalid_relation()
     {
         $this->expectException(InvalidRelationException::class);
@@ -136,7 +137,7 @@ class RelationsParameterTest extends TestCase
         $relationsParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function throws_on_forbidden_relation_defined_in_model_options()
     {
         config(['api-query-builder.model_options' => [

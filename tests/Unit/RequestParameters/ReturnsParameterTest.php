@@ -7,6 +7,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\RequestParameters;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\RequestParameters\ReturnsParameter;
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
@@ -26,7 +27,7 @@ class ReturnsParameterTest extends TestCase
         $this->modelConfig = Mockery::mock(ModelConfig::class);
     }
 
-    /** @test */
+    #[Test]
     public function has_a_name()
     {
         $returnsParameter = new ReturnsParameter([], $this->builder, $this->modelConfig);
@@ -34,7 +35,7 @@ class ReturnsParameterTest extends TestCase
         $this->assertEquals('returns', $returnsParameter::getParameterName());
     }
 
-    /** @test */
+    #[Test]
     public function accepts_valid_arguments()
     {
         $returnsParameter = new ReturnsParameter(
@@ -47,7 +48,7 @@ class ReturnsParameterTest extends TestCase
         $this->assertTrue(true);
     }
 
-    /** @test */
+    #[Test]
     public function rejects_empty_argument()
     {
         $this->expectException(Exception::class);
@@ -56,7 +57,7 @@ class ReturnsParameterTest extends TestCase
         $returnsParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function produces_query()
     {
         $returnsParameter = new ReturnsParameter(
@@ -71,7 +72,7 @@ class ReturnsParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_aggregation_query()
     {
         $returnsParameter = new ReturnsParameter(

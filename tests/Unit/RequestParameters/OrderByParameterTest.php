@@ -8,6 +8,7 @@ use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\ApiQueryBuilderException;
 use PowerVending\LaravelApiQueryBuilder\RequestParameters\OrderByParameter;
@@ -29,7 +30,7 @@ class OrderByParameterTest extends TestCase
         $this->modelConfig = Mockery::mock(ModelConfig::class);
     }
 
-    /** @test */
+    #[Test]
     public function has_a_name()
     {
         $orderByParameter = new OrderByParameter([], $this->builder, $this->modelConfig);
@@ -37,7 +38,7 @@ class OrderByParameterTest extends TestCase
         $this->assertEquals('order_by', $orderByParameter::getParameterName());
     }
 
-    /** @test */
+    #[Test]
     public function accepts_valid_arguments()
     {
         $orderByParameter = new OrderByParameter(
@@ -50,7 +51,7 @@ class OrderByParameterTest extends TestCase
         $this->assertTrue(true);
     }
 
-    /** @test */
+    #[Test]
     public function rejects_empty_argument()
     {
         $this->expectException(Exception::class);
@@ -59,7 +60,7 @@ class OrderByParameterTest extends TestCase
         $orderByParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function rejects_non_string_direction()
     {
         $this->expectException(ApiQueryBuilderException::class);
@@ -73,7 +74,7 @@ class OrderByParameterTest extends TestCase
         $orderByParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function rejects_non_string_column()
     {
         $this->expectException(ApiQueryBuilderException::class);
@@ -87,7 +88,7 @@ class OrderByParameterTest extends TestCase
         $orderByParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function rejects_nested_array_argument()
     {
         $this->expectException(ApiQueryBuilderException::class);
@@ -100,7 +101,7 @@ class OrderByParameterTest extends TestCase
         $orderByParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function rejects_unknown_direction()
     {
         $this->expectException(ApiQueryBuilderException::class);
@@ -114,7 +115,7 @@ class OrderByParameterTest extends TestCase
         $orderByParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function rejects_empty_column_name()
     {
         $this->expectException(ApiQueryBuilderException::class);
@@ -128,7 +129,7 @@ class OrderByParameterTest extends TestCase
         $orderByParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function rejects_empty_column_name_with_direction()
     {
         $this->expectException(ApiQueryBuilderException::class);
@@ -142,7 +143,7 @@ class OrderByParameterTest extends TestCase
         $orderByParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function accepts_direction_in_any_case()
     {
         $orderByParameter = new OrderByParameter(
@@ -158,7 +159,7 @@ class OrderByParameterTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function produces_query()
     {
         $orderByParameter = new OrderByParameter(
@@ -173,7 +174,7 @@ class OrderByParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function replaces_the_orders_already_present_on_the_builder()
     {
         $this->builder->orderBy('default_column')->orderBy('another_default', 'desc');
@@ -184,7 +185,7 @@ class OrderByParameterTest extends TestCase
         $this->assertEquals('select * order by "attribute1" desc', $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function keeps_the_orders_of_the_builder_when_it_is_not_run()
     {
         $this->builder->orderBy('default_column');
@@ -194,7 +195,7 @@ class OrderByParameterTest extends TestCase
         $this->assertEquals('select * order by "default_column" asc', $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_query_2()
     {
         $orderByParameter = new OrderByParameter(
@@ -209,7 +210,7 @@ class OrderByParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_query_with_relation()
     {
         // Create a TestModel instance with a BelongsTo relationship
@@ -232,7 +233,7 @@ class OrderByParameterTest extends TestCase
         $this->assertStringContainsString('order by', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function produces_query_with_deep_relation()
     {
         // related.nested.name => should produce chained LEFT JOINs and order by nested.name
@@ -258,7 +259,7 @@ class OrderByParameterTest extends TestCase
         $this->assertStringContainsString('order by "nested"."name" asc', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_only_simple_select_columns_when_joining_for_relation_order()
     {
         $model = new \PowerVending\LaravelApiQueryBuilder\Tests\TestModel();
@@ -279,7 +280,7 @@ class OrderByParameterTest extends TestCase
         $this->assertStringNotContainsString('"test".DATE(created_at)', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function throws_package_exception_when_relation_does_not_exist()
     {
         $this->expectException(ApiQueryBuilderException::class);
@@ -295,7 +296,7 @@ class OrderByParameterTest extends TestCase
         ))->run();
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_simple_columns_with_the_model_table()
     {
         $model = new \PowerVending\LaravelApiQueryBuilder\Tests\TestModel();
@@ -306,7 +307,7 @@ class OrderByParameterTest extends TestCase
         $this->assertStringContainsString('order by "test"."name" asc, "test"."created_at" asc', $builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function accepts_columns_already_prefixed_with_the_model_table()
     {
         $model = new \PowerVending\LaravelApiQueryBuilder\Tests\TestModel();
@@ -320,7 +321,7 @@ class OrderByParameterTest extends TestCase
         $this->assertStringNotContainsString('left join', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function accepts_columns_prefixed_with_a_table_already_joined_by_the_query()
     {
         $model = new \PowerVending\LaravelApiQueryBuilder\Tests\TestModel();
@@ -334,7 +335,7 @@ class OrderByParameterTest extends TestCase
         $this->assertSame(1, substr_count($sql, 'left join'));
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_columns_with_the_table_alias_when_the_query_uses_one()
     {
         $model = new \PowerVending\LaravelApiQueryBuilder\Tests\TestModel();
@@ -345,7 +346,7 @@ class OrderByParameterTest extends TestCase
         $this->assertStringContainsString('order by "t"."name" asc', $builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function aliases_the_joined_table_when_ordering_by_a_self_referencing_relation()
     {
         $model = new CategoryModel();
@@ -359,7 +360,7 @@ class OrderByParameterTest extends TestCase
         $this->assertStringContainsString('order by "categories_2"."name" asc', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function aliases_the_second_join_when_two_relations_point_to_the_same_table()
     {
         $model = new TicketModel();
@@ -378,7 +379,7 @@ class OrderByParameterTest extends TestCase
         $this->assertStringContainsString('order by "authors"."name" asc, "authors_2"."name" desc', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function orders_by_a_morph_many_relation_constraining_the_morph_type()
     {
         $model = new TicketModel();
@@ -393,7 +394,7 @@ class OrderByParameterTest extends TestCase
         $this->assertStringContainsString('order by "comments"."body" asc', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function orders_by_a_belongs_to_many_relation_through_its_pivot()
     {
         $model = new TicketModel();

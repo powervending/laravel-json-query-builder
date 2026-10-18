@@ -7,6 +7,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\RequestParameters;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\RequestParameters\GroupByParameter;
 use PowerVending\LaravelApiQueryBuilder\Tests\{TestCase, TestModel};
@@ -26,7 +27,7 @@ class GroupByParameterTest extends TestCase
         $this->modelConfig = Mockery::mock(ModelConfig::class);
     }
 
-    /** @test */
+    #[Test]
     public function has_a_name()
     {
         $groupByParameter = new GroupByParameter([], $this->builder, $this->modelConfig);
@@ -34,7 +35,7 @@ class GroupByParameterTest extends TestCase
         $this->assertEquals('group_by', $groupByParameter::getParameterName());
     }
 
-    /** @test */
+    #[Test]
     public function accepts_valid_arguments()
     {
         $groupByParameter = new GroupByParameter(
@@ -47,7 +48,7 @@ class GroupByParameterTest extends TestCase
         $this->assertTrue(true);
     }
 
-    /** @test */
+    #[Test]
     public function rejects_empty_argument()
     {
         $this->expectException(Exception::class);
@@ -56,7 +57,7 @@ class GroupByParameterTest extends TestCase
         $groupByParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function produces_query()
     {
         $groupByParameter = new GroupByParameter([true], $this->builder, $this->modelConfig);
@@ -67,7 +68,7 @@ class GroupByParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_columns_with_model_table()
     {
         $model = new TestModel();

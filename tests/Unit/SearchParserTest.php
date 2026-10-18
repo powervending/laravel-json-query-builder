@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\Parsers;
 
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Config\{ModelConfig, OperatorsConfig};
 use PowerVending\LaravelApiQueryBuilder\Exceptions\ApiQueryBuilderException;
 use PowerVending\LaravelApiQueryBuilder\SearchCallbacks\{Equals, GreaterThan};
@@ -36,31 +37,31 @@ class SearchParserTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_extracts_column()
     {
         $this->assertEquals('test', $this->searchParser->column);
     }
 
-    /** @test */
+    #[Test]
     public function it_extracts_values_from_argument_splitting_by_separator()
     {
         $this->assertEquals(['123', '456'], $this->searchParser->values);
     }
 
-    /** @test */
+    #[Test]
     public function it_extracts_column_types()
     {
         $this->assertEquals('string', $this->searchParser->type);
     }
 
-    /** @test */
+    #[Test]
     public function it_extracts_operator_from_argument()
     {
         $this->assertEquals('EQ:', $this->searchParser->operator);
     }
 
-    /** @test */
+    #[Test]
     public function it_prioritizes_type_from_cast_over_schema_column_type()
     {
         $modelConfig = Mockery::mock(ModelConfig::class);
@@ -82,7 +83,7 @@ class SearchParserTest extends TestCase
         $this->assertEquals('json', $searchParser->type);
     }
 
-    /** @test */
+    #[Test]
     public function it_accepts_operator_allowed_by_cast_operators_config()
     {
         config(['api-query-builder.cast_operators' => [
@@ -101,7 +102,7 @@ class SearchParserTest extends TestCase
         $this->assertEquals('boolean', $parser->type);
     }
 
-    /** @test */
+    #[Test]
     public function it_throws_when_operator_is_forbidden_by_cast_operators_config()
     {
         config(['api-query-builder.cast_operators' => [
@@ -120,7 +121,7 @@ class SearchParserTest extends TestCase
         new SearchParser($modelConfig, new OperatorsConfig(), 'active', 'GT:1');
     }
 
-    /** @test */
+    #[Test]
     public function it_accepts_operator_allowed_when_cast_key_is_a_class_name()
     {
         $castClass = 'App\\Casts\\DynamicConfiguration';
@@ -141,7 +142,7 @@ class SearchParserTest extends TestCase
         $this->assertEquals($castClass, $parser->type);
     }
 
-    /** @test */
+    #[Test]
     public function it_throws_when_operator_forbidden_and_cast_key_is_a_class_name()
     {
         $castClass = 'App\\Casts\\DynamicConfiguration';
@@ -162,7 +163,7 @@ class SearchParserTest extends TestCase
         new SearchParser($modelConfig, new OperatorsConfig(), 'config', 'GT:somevalue');
     }
 
-    /** @test */
+    #[Test]
     public function it_does_not_restrict_operators_when_cast_type_not_in_cast_operators_config()
     {
         config(['api-query-builder.cast_operators' => [

@@ -112,6 +112,7 @@ O pacote é compatível com múltiplas versões do Laravel:
 - Laravel 10.x
 - Laravel 11.x
 - Laravel 12.x
+- Laravel 13.x
 
 ### Doctrine DBAL
 
@@ -3296,6 +3297,10 @@ Laravel. Existem duas classes base:
 Os models usados nos testes ficam em `tests/Fixtures/` — reaproveite os existentes antes de
 criar um novo.
 
+Um método só roda como teste se tiver o atributo `#[Test]` (`PHPUnit\Framework\Attributes\Test`),
+como nos exemplos abaixo, ou se o nome começar com `test`. Não use a anotação `/** @test */`:
+do PHPUnit 12 em diante ela é ignorada e o teste deixa de rodar sem acusar falha.
+
 #### Teste que só inspeciona o SQL
 
 ```php
@@ -3305,13 +3310,14 @@ declare(strict_types = 1);
 
 namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\ApiQuery;
 use PowerVending\LaravelApiQueryBuilder\Tests\Fixtures\TerminalModel;
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
 
 class CustomOrderingTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function orders_by_a_related_column()
     {
         $builder = (new TerminalModel())->newQuery();
@@ -3333,13 +3339,14 @@ declare(strict_types = 1);
 
 namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\ApiQuery;
 use PowerVending\LaravelApiQueryBuilder\Tests\DatabaseTestCase;
 use PowerVending\LaravelApiQueryBuilder\Tests\Fixtures\TerminalModel;
 
 class CustomSearchTest extends DatabaseTestCase
 {
-    /** @test */
+    #[Test]
     public function filters_by_serial()
     {
         TerminalModel::create(['name' => 'Terminal A', 'serial' => 'ABC-1']);

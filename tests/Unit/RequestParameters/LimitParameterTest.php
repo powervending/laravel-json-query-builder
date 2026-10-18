@@ -7,6 +7,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\RequestParameters;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\RequestParameters\LimitParameter;
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
@@ -26,7 +27,7 @@ class LimitParameterTest extends TestCase
         $this->modelConfig = Mockery::mock(ModelConfig::class);
     }
 
-    /** @test */
+    #[Test]
     public function has_a_name()
     {
         $limitParameter = new LimitParameter([], $this->builder, $this->modelConfig);
@@ -34,7 +35,7 @@ class LimitParameterTest extends TestCase
         $this->assertEquals('limit', $limitParameter::getParameterName());
     }
 
-    /** @test */
+    #[Test]
     public function accepts_valid_arguments()
     {
         $limitParameter = new LimitParameter([15], $this->builder, $this->modelConfig);
@@ -43,7 +44,7 @@ class LimitParameterTest extends TestCase
         $this->assertTrue(true);
     }
 
-    /** @test */
+    #[Test]
     public function rejects_non_numeric_argument()
     {
         $this->expectException(Exception::class);
@@ -52,7 +53,7 @@ class LimitParameterTest extends TestCase
         $limitParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function rejects_multiple_arguments()
     {
         $this->expectException(Exception::class);
@@ -61,7 +62,7 @@ class LimitParameterTest extends TestCase
         $limitParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function produces_query()
     {
         $limitParameter = new LimitParameter([1], $this->builder, $this->modelConfig);

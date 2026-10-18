@@ -6,13 +6,14 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\SearchCallbacks;
 
 use Exception;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\SearchParser;
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
 use PowerVending\LaravelApiQueryBuilder\Types\BooleanType;
 
 class BooleanTypeTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function standardizes_output_to_boolean()
     {
         $type = new BooleanType();
@@ -23,7 +24,7 @@ class BooleanTypeTest extends TestCase
         $this->assertEquals($expected, $actual);
     }
 
-    /** @test */
+    #[Test]
     public function throws_on_invalid_input()
     {
         $this->expectException(Exception::class);
@@ -33,7 +34,7 @@ class BooleanTypeTest extends TestCase
         $type->prepare(['non_boolean_value']);
     }
 
-    /** @test */
+    #[Test]
     public function accepts_optional_search_parser_parameter()
     {
         $searchParser = Mockery::mock(SearchParser::class);

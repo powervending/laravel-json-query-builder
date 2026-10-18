@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\Http\Controllers;
 
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException;
 use PowerVending\LaravelApiQueryBuilder\Http\Controllers\SchemaController;
 use PowerVending\LaravelApiQueryBuilder\Http\Requests\SchemaRequest;
@@ -13,7 +14,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class SchemaControllerTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function throws_not_found_when_resource_is_not_exposed()
     {
         config(['api-query-builder.resource_models' => []]);
@@ -26,7 +27,7 @@ class SchemaControllerTest extends TestCase
         $controller->show($request, 'missing-resource');
     }
 
-    /** @test */
+    #[Test]
     public function merges_requested_relations_with_default_relations_and_expands_requested_descendants()
     {
         config(['api-query-builder.resource_models' => [
@@ -65,7 +66,7 @@ class SchemaControllerTest extends TestCase
         $this->assertArrayHasKey('profile', $payload['relations']['company']['relations']['users']['relations']);
     }
 
-    /** @test */
+    #[Test]
     public function auto_discovers_model_relations_when_not_configured()
     {
         config(['api-query-builder.resource_models' => [
@@ -97,7 +98,7 @@ class SchemaControllerTest extends TestCase
         $this->assertArrayHasKey('tags', $payload['relations']);
     }
 
-    /** @test */
+    #[Test]
     public function does_not_auto_discover_relations_defined_as_forbidden_in_model_options()
     {
         config(['api-query-builder.resource_models' => [
@@ -133,7 +134,7 @@ class SchemaControllerTest extends TestCase
         $this->assertArrayNotHasKey('tags', $payload['relations']);
     }
 
-    /** @test */
+    #[Test]
     public function throws_when_requested_relation_is_forbidden_by_global_config()
     {
         config(['api-query-builder.resource_models' => [

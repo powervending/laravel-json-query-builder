@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\ApiQuery;
 use PowerVending\LaravelApiQueryBuilder\Tests\Fixtures\{CategoryModel, TicketModel};
 use PowerVending\LaravelApiQueryBuilder\Tests\TestCase;
@@ -23,7 +24,7 @@ class QueryQualificationTest extends TestCase
         return $builder->toSql();
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_relation_columns_searched_with_dot_notation()
     {
         // The pivot join inside the 'exists' sub-query makes a bare 'id' ambiguous.
@@ -32,7 +33,7 @@ class QueryQualificationTest extends TestCase
         $this->assertStringContainsString('"partners"."id" in (?)', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_relation_columns_with_the_sub_query_alias_on_self_relations()
     {
         // Eloquent aliases the table when a relation points back to the parent table.
@@ -43,7 +44,7 @@ class QueryQualificationTest extends TestCase
         $this->assertStringNotContainsString('and "name" in (?)', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_both_sides_when_filtering_and_then_ordering_by_the_same_relation()
     {
         $sql = $this->sqlFor([
@@ -57,7 +58,7 @@ class QueryQualificationTest extends TestCase
         $this->assertStringContainsString('group by "tickets"."id"', $sql);
     }
 
-    /** @test */
+    #[Test]
     public function qualifies_plain_columns_when_the_order_by_joined_a_table_with_the_same_column()
     {
         $sql = $this->sqlFor([

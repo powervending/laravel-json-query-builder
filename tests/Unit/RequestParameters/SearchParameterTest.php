@@ -7,6 +7,7 @@ namespace PowerVending\LaravelApiQueryBuilder\Tests\Unit\RequestParameters;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\RequestParameters\SearchParameter;
 use PowerVending\LaravelApiQueryBuilder\Tests\{TestCase, TestModel};
@@ -49,7 +50,7 @@ class SearchParameterTest extends TestCase
         return new SearchParameter($arguments, $this->builder, $modelConfig);
     }
 
-    /** @test */
+    #[Test]
     public function has_a_name()
     {
         $searchParameter = $this->createSearchParameter([]);
@@ -57,7 +58,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals('search', $searchParameter::getParameterName());
     }
 
-    /** @test */
+    #[Test]
     public function accepts_valid_arguments()
     {
         $arguments = [
@@ -71,7 +72,7 @@ class SearchParameterTest extends TestCase
         $this->assertTrue(true);
     }
 
-    /** @test */
+    #[Test]
     public function rejects_empty_argument()
     {
         $this->expectException(Exception::class);
@@ -80,7 +81,7 @@ class SearchParameterTest extends TestCase
         $searchParameter->run();
     }
 
-    /** @test */
+    #[Test]
     public function produces_where_in_query()
     {
         $arguments = [
@@ -96,7 +97,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_where_in_multiple_query()
     {
         $arguments = [
@@ -111,7 +112,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_where_not_in_query()
     {
         $arguments = [
@@ -126,7 +127,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_where_not_in_multiple_query()
     {
         $arguments = [
@@ -141,7 +142,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_less_than_query()
     {
         $arguments = [
@@ -156,7 +157,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_less_than_or_equals_query()
     {
         $arguments = [
@@ -171,7 +172,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_greater_than_query()
     {
         $arguments = [
@@ -186,7 +187,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_greater_than_or_equals_query()
     {
         $arguments = [
@@ -201,7 +202,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_between_query()
     {
         $arguments = [
@@ -216,7 +217,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_not_between_query()
     {
         $arguments = [
@@ -231,7 +232,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_like_query_for_single_string_value()
     {
         $arguments = [
@@ -246,7 +247,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_in_query_for_string_column_with_multiple_values()
     {
         $arguments = [
@@ -261,7 +262,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_not_like_query_for_negated_micro_operator_in_eq()
     {
         $arguments = [
@@ -276,7 +277,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_not_like_query_for_ne_operator_with_single_string_value()
     {
         $arguments = [
@@ -291,7 +292,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_not_in_query_for_ne_operator_with_multiple_string_values()
     {
         $arguments = [
@@ -306,7 +307,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_like_query_with_trailing_wildcard()
     {
         $arguments = [
@@ -321,7 +322,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_like_query_with_leading_wildcard()
     {
         $arguments = [
@@ -336,7 +337,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_like_query_with_surrounding_wildcards()
     {
         $arguments = [
@@ -351,7 +352,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_like_query_for_single_varchar_value()
     {
         $modelConfig = Mockery::mock(ModelConfig::class);
@@ -369,7 +370,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_like_query_for_single_text_value()
     {
         $modelConfig = Mockery::mock(ModelConfig::class);
@@ -387,7 +388,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_like_query_for_single_char_value()
     {
         $modelConfig = Mockery::mock(ModelConfig::class);
@@ -405,7 +406,7 @@ class SearchParameterTest extends TestCase
         $this->assertEquals($query, $this->builder->toSql());
     }
 
-    /** @test */
+    #[Test]
     public function produces_in_query_for_varchar_column_with_multiple_values()
     {
         $modelConfig = Mockery::mock(ModelConfig::class);
