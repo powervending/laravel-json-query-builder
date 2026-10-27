@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace PowerVending\LaravelApiQueryBuilder\Http\Controllers;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Str;
@@ -13,7 +12,7 @@ use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException;
 use PowerVending\LaravelApiQueryBuilder\Http\Requests\SchemaRequest;
 use PowerVending\LaravelApiQueryBuilder\Schema\QueryBuilderSchema;
-use PowerVending\LaravelApiQueryBuilder\Support\RelationMethodNormalizer;
+use PowerVending\LaravelApiQueryBuilder\Support\{RelationGuard, RelationMethodNormalizer};
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class SchemaController
@@ -81,14 +80,9 @@ class SchemaController
                 continue;
             }
 
-            try {
-                $return_value = $model->{$method->getName()}();
-
-                if ($return_value instanceof Relation) {
-                    $relations[] = Str::snake($method->getName());
-                }
-            } catch (\Throwable) {
-                continue;
+            // Only relation methods are called: a trait's restore() or forceDelete() would run otherwise.
+            if (RelationGuard::relation($model, $method->getName()) !== null) {
+                $relations[] = Str::snake($method->getName());
             }
         }
 
@@ -147,21 +141,11 @@ class SchemaController
             $method = RelationMethodNormalizer::normalize($segment);
             $modelConfig = new ModelConfig($current_model);
 
-            if (
-                $method === null
-                || $modelConfig->isRelationForbidden($method, $globalForbiddenRelations)
-                || !method_exists($current_model, $method)
-            ) {
-                return null;
-            }
+            $relation = $method === null || $modelConfig->isRelationForbidden($method, $globalForbiddenRelations)
+                ? null
+                : RelationGuard::relation($current_model, $method);
 
-            try {
-                $relation = $current_model->{$method}();
-            } catch (\Throwable) {
-                return null;
-            }
-
-            if (!$relation instanceof Relation) {
+            if ($relation === null) {
                 return null;
             }
 

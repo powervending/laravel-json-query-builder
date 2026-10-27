@@ -6,11 +6,10 @@ namespace PowerVending\LaravelApiQueryBuilder\SearchCallbacks;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use PDO;
 use PowerVending\LaravelApiQueryBuilder\{CategorizedValues, CustomFieldSearchParser, SearchParserInterface};
-use PowerVending\LaravelApiQueryBuilder\Exceptions\{ApiQueryBuilderException, InvalidOperatorUsageException};
-use PowerVending\LaravelApiQueryBuilder\Support\ColumnQualifier;
+use PowerVending\LaravelApiQueryBuilder\Exceptions\{ApiQueryBuilderException, InvalidOperatorUsageException, InvalidRelationException};
+use PowerVending\LaravelApiQueryBuilder\Support\{ColumnQualifier, RelationGuard, RelationMethodNormalizer};
 
 abstract class AbstractCallback
 {
@@ -102,11 +101,26 @@ abstract class AbstractCallback
      */
     abstract public function execute(Builder $builder, string $column, CategorizedValues $values): void;
 
+    /**
+     * @throws InvalidRelationException
+     */
     protected function appendRelations(Builder $builder, string $column, CategorizedValues $values, string $method = 'orWhereHas'): void
     {
         [$relationName, $relatedColumns] = explode('.', $column, 2);
 
-        $builder->{$method}(Str::camel($relationName), function (Builder $builder) use ($relatedColumns, $values) {
+        // Laravel calls the method named here, so it must be a relation before it gets there.
+        $normalizedName = RelationMethodNormalizer::normalize($relationName);
+        $relationMethod = $normalizedName === null
+            ? null
+            : RelationGuard::relationMethodName($builder->getModel(), $normalizedName);
+
+        if ($relationMethod === null) {
+            throw new InvalidRelationException(
+                "Relation '$relationName' does not exist on model '" . get_class($builder->getModel()) . "'."
+            );
+        }
+
+        $builder->{$method}($relationMethod, function (Builder $builder) use ($relatedColumns, $values) {
             // Support for inner relation calls like model.relation.relation2.relation2_attribute
             if (str_contains($relatedColumns, '.')) {
                 $this->appendRelations($builder, $relatedColumns, $values, 'whereHas');

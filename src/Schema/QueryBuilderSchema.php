@@ -5,12 +5,11 @@ declare(strict_types = 1);
 namespace PowerVending\LaravelApiQueryBuilder\Schema;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\{Config, Schema};
 use PowerVending\LaravelApiQueryBuilder\CategorizedValues;
 use PowerVending\LaravelApiQueryBuilder\Config\{ModelConfig, OperatorsConfig};
 use PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException;
-use PowerVending\LaravelApiQueryBuilder\Support\RelationMethodNormalizer;
+use PowerVending\LaravelApiQueryBuilder\Support\{RelationGuard, RelationMethodNormalizer};
 
 class QueryBuilderSchema
 {
@@ -123,21 +122,11 @@ class QueryBuilderSchema
         $globalForbiddenRelations = Config::get('api-query-builder.global_forbidden_relations', []);
         $modelConfig = new ModelConfig($model);
 
-        if ($method === null || $modelConfig->isRelationForbidden($method, $globalForbiddenRelations) || !method_exists($model, $method)) {
+        if ($method === null || $modelConfig->isRelationForbidden($method, $globalForbiddenRelations)) {
             return null;
         }
 
-        try {
-            $relation = $model->{$method}();
-        } catch (\Throwable) {
-            return null;
-        }
-
-        if (!$relation instanceof Relation) {
-            return null;
-        }
-
-        return $relation->getRelated();
+        return RelationGuard::relation($model, $method)?->getRelated();
     }
 
     private static function getSearchableColumns(Model $model, ModelConfig $model_config): array

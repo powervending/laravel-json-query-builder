@@ -9,7 +9,7 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany, HasMany, HasOneOrMany, MorphMany, MorphOneOrMany, MorphTo, MorphToMany, Relation};
 use Illuminate\Support\Str;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\ApiQueryBuilderException;
-use PowerVending\LaravelApiQueryBuilder\Support\ColumnQualifier;
+use PowerVending\LaravelApiQueryBuilder\Support\{ColumnQualifier, RelationGuard};
 
 class OrderByParameter extends AbstractParameter
 {
@@ -282,15 +282,19 @@ class OrderByParameter extends AbstractParameter
 
     /**
      * Resolve a relation method into a Relation instance or throw an ApiQueryBuilderException.
+     *
+     * The method is only called after RelationGuard accepts it, never to find out what it is.
      */
     protected function resolveRelationOrFail(Model $model, string $relationMethod, string $originalColumn): Relation
     {
-        if (!method_exists($model, $relationMethod)) {
+        $declaredMethod = RelationGuard::relationMethodName($model, $relationMethod);
+
+        if ($declaredMethod === null) {
             throw new ApiQueryBuilderException("Relation '$relationMethod' does not exist while ordering by '$originalColumn'.");
         }
 
         try {
-            $relation = $model->$relationMethod();
+            $relation = $model->{$declaredMethod}();
         } catch (\Throwable $e) {
             throw new ApiQueryBuilderException(
                 "Relation '$relationMethod' could not be resolved while ordering by '$originalColumn'.",

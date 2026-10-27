@@ -7,6 +7,7 @@ namespace PowerVending\LaravelApiQueryBuilder;
 use Illuminate\Support\Facades\Config;
 use PowerVending\LaravelApiQueryBuilder\Config\{ModelConfig, OperatorsConfig};
 use PowerVending\LaravelApiQueryBuilder\Exceptions\ApiQueryBuilderException;
+use PowerVending\LaravelApiQueryBuilder\Support\RelationGuard;
 use PowerVending\LaravelApiQueryBuilder\Traits\CleansValues;
 
 class SearchParser implements SearchParserInterface
@@ -146,11 +147,13 @@ class SearchParser implements SearchParserInterface
                     $model = $this->modelConfig->getModel();
 
                     foreach ($parts as $part) {
-                        if (method_exists($model, $part)) {
-                            $model = $model->{$part}()->getRelated();
-                        } else {
+                        $relation = RelationGuard::relation($model, $part);
+
+                        if ($relation === null) {
                             return 'generic';
                         }
+
+                        $model = $relation->getRelated();
                     }
 
                     $relatedConfig = new ModelConfig($model);

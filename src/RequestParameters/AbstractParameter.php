@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\ApiQueryBuilderException;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException;
-use PowerVending\LaravelApiQueryBuilder\Support\RelationMethodNormalizer;
+use PowerVending\LaravelApiQueryBuilder\Support\{RelationGuard, RelationMethodNormalizer};
 
 abstract class AbstractParameter
 {
@@ -99,28 +99,28 @@ abstract class AbstractParameter
                 );
             }
 
-            $normalizedSegments[] = $method;
+            // The declared name, so Laravel calls exactly the method validated here.
+            $normalizedSegments[] = RelationGuard::relationMethodName($currentModel, $method);
             $currentModel = $relation->getRelated();
         }
 
         return implode('.', $normalizedSegments);
     }
 
+    /**
+     * Resolve one relation of the model, or null when the name is forbidden or is not a relation.
+     *
+     * The method is only called after RelationGuard accepts it, never to find out what it is.
+     */
     protected function resolveRelation(Model $model, string $method): ?Relation
     {
         $globalForbiddenRelations = (array) config('api-query-builder.global_forbidden_relations', []);
         $modelConfig = new ModelConfig($model);
 
-        if ($modelConfig->isRelationForbidden($method, $globalForbiddenRelations) || !method_exists($model, $method)) {
+        if ($modelConfig->isRelationForbidden($method, $globalForbiddenRelations)) {
             return null;
         }
 
-        try {
-            $relation = $model->{$method}();
-        } catch (\Throwable) {
-            return null;
-        }
-
-        return $relation instanceof Relation ? $relation : null;
+        return RelationGuard::relation($model, $method);
     }
 }
