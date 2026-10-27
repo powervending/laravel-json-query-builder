@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\ApiQueryBuilderException;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException;
-use PowerVending\LaravelApiQueryBuilder\Support\{RelationGuard, RelationMethodNormalizer};
+use PowerVending\LaravelApiQueryBuilder\Support\RelationPath;
 
 abstract class AbstractParameter
 {
@@ -19,6 +19,13 @@ abstract class AbstractParameter
     public ModelConfig $modelConfig;
 
     protected array    $arguments;
+
+    /**
+     * Relation paths, relative to the builder's model, that an enclosing query forbids.
+     *
+     * @var array<int, string>
+     */
+    protected array    $forbiddenRelations = [];
 
     /**
      * AbstractParameter constructor.
@@ -32,6 +39,18 @@ abstract class AbstractParameter
         $this->arguments = $arguments;
         $this->builder = $builder;
         $this->modelConfig = $modelConfig;
+    }
+
+    /**
+     * Forbid relation paths, relative to the builder's model, on top of the configured ones.
+     *
+     * @param  array<int, string>  $relationPaths
+     */
+    public function forbidRelations(array $relationPaths): static
+    {
+        $this->forbiddenRelations = $relationPaths;
+
+        return $this;
     }
 
     /**
@@ -72,39 +91,24 @@ abstract class AbstractParameter
     }
 
     /**
-     * Validate relation path and return normalized (camel-cased) dot notation.
+     * Validate relation path and return it with each relation's declared method name.
      *
      * @throws InvalidRelationException
      */
     protected function assertRelationExists(string $relationPath): string
     {
-        $segments = array_values(array_filter(explode('.', $relationPath), fn (string $segment) => trim($segment) !== ''));
+        return $this->resolveRelationPath($relationPath)->name();
+    }
 
-        if ($segments === []) {
-            throw new InvalidRelationException("Relation '$relationPath' does not exist on model '" . get_class($this->builder->getModel()) . "'.");
-        }
-
-        $currentModel = $this->builder->getModel();
-        $normalizedSegments = [];
-
-        foreach ($segments as $segment) {
-            $method = RelationMethodNormalizer::normalize($segment);
-            $relation = $method === null ? 
-                null : 
-                $this->resolveRelation($currentModel, $method);
-
-            if ($method === null || $relation === null) {
-                throw new InvalidRelationException(
-                    "Relation '$segment' does not exist on model '" . get_class($currentModel) . "'."
-                );
-            }
-
-            // The declared name, so Laravel calls exactly the method validated here.
-            $normalizedSegments[] = RelationGuard::relationMethodName($currentModel, $method);
-            $currentModel = $relation->getRelated();
-        }
-
-        return implode('.', $normalizedSegments);
+    /**
+     * Follow a relation path of the builder's model, rejecting forbidden relations and methods
+     * that are not relations.
+     *
+     * @throws InvalidRelationException
+     */
+    protected function resolveRelationPath(string $relationPath): RelationPath
+    {
+        return RelationPath::resolve($this->builder->getModel(), $relationPath, $this->forbiddenRelations);
     }
 
     /**
@@ -114,13 +118,10 @@ abstract class AbstractParameter
      */
     protected function resolveRelation(Model $model, string $method): ?Relation
     {
-        $globalForbiddenRelations = (array) config('api-query-builder.global_forbidden_relations', []);
-        $modelConfig = new ModelConfig($model);
-
-        if ($modelConfig->isRelationForbidden($method, $globalForbiddenRelations)) {
+        try {
+            return RelationPath::from($model)->through($method);
+        } catch (InvalidRelationException) {
             return null;
         }
-
-        return RelationGuard::relation($model, $method);
     }
 }

@@ -8,7 +8,7 @@ use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
-use PowerVending\LaravelApiQueryBuilder\Support\RelationMethodNormalizer;
+use PowerVending\LaravelApiQueryBuilder\Support\ForbiddenRelationPaths;
 
 class ModelConfig
 {
@@ -111,23 +111,16 @@ class ModelConfig
             $forbiddenRelations = array_merge($forbiddenRelations, $this->config['forbidden_relations']);
         }
 
-        $normalized = [];
-
-        foreach ($forbiddenRelations as $relationPath) {
-            if (!is_string($relationPath)) {
-                continue;
-            }
-
-            $normalizedPath = $this->normalizeRelationPath($relationPath);
-
-            if ($normalizedPath !== null) {
-                $normalized[] = $normalizedPath;
-            }
-        }
-
-        return array_values(array_unique($normalized));
+        return ForbiddenRelationPaths::normalize($forbiddenRelations);
     }
 
+    /**
+     * Whether a relation path of this model is forbidden, comparing each relation ignoring case.
+     *
+     * A dotted forbidden path ('company.users') forbids its last relation when reached through the
+     * ones before it, and the global list applies at every hop. Only this model's own list is known
+     * here: RelationPath also applies the list of each related model it walks through.
+     */
     public function isRelationForbidden(string $relationPath, array $globalForbiddenRelations = []): bool
     {
         $normalizedPath = $this->normalizeRelationPath($relationPath);
@@ -136,12 +129,15 @@ class ModelConfig
             return false;
         }
 
+        $globalForbidden = ForbiddenRelationPaths::normalize($globalForbiddenRelations);
         $forbiddenRelations = $this->getForbiddenRelations($globalForbiddenRelations);
 
-        foreach ($forbiddenRelations as $forbiddenPath) {
-            if ($normalizedPath === $forbiddenPath || str_starts_with($normalizedPath, $forbiddenPath . '.')) {
+        foreach (explode('.', $normalizedPath) as $relation) {
+            if (ForbiddenRelationPaths::forbids($forbiddenRelations, $relation)) {
                 return true;
             }
+
+            $forbiddenRelations = array_merge($globalForbidden, ForbiddenRelationPaths::below($forbiddenRelations, $relation));
         }
 
         return false;
@@ -235,25 +231,7 @@ class ModelConfig
 
     protected function normalizeRelationPath(string $relationPath): ?string
     {
-        $segments = array_values(array_filter(explode('.', trim($relationPath)), fn (string $segment) => $segment !== ''));
-
-        if ($segments === []) {
-            return null;
-        }
-
-        $normalizedSegments = [];
-
-        foreach ($segments as $segment) {
-            $normalizedSegment = RelationMethodNormalizer::normalize($segment);
-
-            if ($normalizedSegment === null) {
-                return null;
-            }
-
-            $normalizedSegments[] = $normalizedSegment;
-        }
-
-        return implode('.', $normalizedSegments);
+        return ForbiddenRelationPaths::normalizePath($relationPath);
     }
 
     protected function registerEnumTypeForDoctrine($connection): void

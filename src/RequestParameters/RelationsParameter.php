@@ -42,10 +42,10 @@ class RelationsParameter extends AbstractParameter
     {
         $relation = key($argument);
         $input = $argument[$relation];
-        $normalizedRelation = $this->assertRelationExists($relation);
+        $relationPath = $this->resolveRelationPath((string) $relation);
 
-        $this->builder->with([$normalizedRelation => function ($query) use ($input) {
-            $jsonQuery = new ApiQuery($query->getQuery(), $input);
+        $this->builder->with([$relationPath->name() => function ($query) use ($input, $relationPath) {
+            $jsonQuery = new ApiQuery($query->getQuery(), $input, $relationPath->forbiddenRelationsBelow());
             $jsonQuery->search();
         }]);
     }

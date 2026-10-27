@@ -12,7 +12,7 @@ use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException;
 use PowerVending\LaravelApiQueryBuilder\Http\Requests\SchemaRequest;
 use PowerVending\LaravelApiQueryBuilder\Schema\QueryBuilderSchema;
-use PowerVending\LaravelApiQueryBuilder\Support\{RelationGuard, RelationMethodNormalizer};
+use PowerVending\LaravelApiQueryBuilder\Support\{RelationGuard, RelationPath};
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class SchemaController
@@ -106,7 +106,10 @@ class SchemaController
                 }
 
                 foreach ($this->discoverModelRelations($related_model) as $child_relation) {
-                    $relations[] = $prefix . '.' . $child_relation;
+                    // A dotted forbidden path ('company.users') is left out here, not reported as an error.
+                    if ($this->resolveRelationPathModel($model, $prefix . '.' . $child_relation) !== null) {
+                        $relations[] = $prefix . '.' . $child_relation;
+                    }
                 }
             }
         }
@@ -128,31 +131,11 @@ class SchemaController
 
     private function resolveRelationPathModel(Model $model, string $path): ?Model
     {
-        $segments = array_values(array_filter(explode('.', $path), fn (string $segment) => $segment !== ''));
-
-        if ($segments === []) {
+        try {
+            return RelationPath::resolve($model, $path)->relatedModel();
+        } catch (InvalidRelationException) {
             return null;
         }
-
-        $current_model = $model;
-        $globalForbiddenRelations = Config::get('api-query-builder.global_forbidden_relations', []);
-
-        foreach ($segments as $segment) {
-            $method = RelationMethodNormalizer::normalize($segment);
-            $modelConfig = new ModelConfig($current_model);
-
-            $relation = $method === null || $modelConfig->isRelationForbidden($method, $globalForbiddenRelations)
-                ? null
-                : RelationGuard::relation($current_model, $method);
-
-            if ($relation === null) {
-                return null;
-            }
-
-            $current_model = $relation->getRelated();
-        }
-
-        return $current_model;
     }
 
     private function normalizeRelationPaths(array $relations): array

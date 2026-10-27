@@ -21,17 +21,29 @@ class ApiQuery
     protected array       $registeredParameters;
 
     /**
+     * Relation paths, relative to the builder's model, that an enclosing query forbids.
+     *
+     * @var array<int, string>
+     */
+    protected array       $forbiddenRelations;
+
+    /**
      * ApiQuery constructor.
      *
      * @param  Builder  $builder
      * @param  array  $input
+     * @param  array<int, string>  $forbiddenRelations  Relation paths, relative to the builder's model,
+     *                                                  that an enclosing query forbids. Sub-searches and
+     *                                                  constrained relations pass what is left of a dotted
+     *                                                  forbidden path ('users' inside 'company' for 'company.users').
      *
      * @throws ApiQueryBuilderException
      */
-    public function __construct(Builder $builder, array $input)
+    public function __construct(Builder $builder, array $input, array $forbiddenRelations = [])
     {
         $this->builder = $builder;
         $this->input = $input;
+        $this->forbiddenRelations = $forbiddenRelations;
 
         $this->forbidForExistingModels();
 
@@ -112,7 +124,8 @@ class ApiQuery
 
         $input = $this->wrapInput($requestParameter::getParameterName());
 
-        return new $requestParameter($input, $this->builder, $this->modelConfig);
+        return (new $requestParameter($input, $this->builder, $this->modelConfig))
+            ->forbidRelations($this->forbiddenRelations);
     }
 
     /**

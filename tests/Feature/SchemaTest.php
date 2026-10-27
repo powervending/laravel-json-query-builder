@@ -247,6 +247,29 @@ class SchemaTest extends TestCase
         $this->assertSame(['profile'], $usersRelations);
     }
 
+    #[Test]
+    public function leaves_out_relations_forbidden_by_a_dotted_path_when_expanding_a_requested_relation()
+    {
+        config(['api-query-builder.global_forbidden_relations' => ['company.users']]);
+
+        $response = $this->getJson('/api-query-builder/tests/schema?relations[]=company');
+        $response->assertOk();
+
+        $companyRelations = array_keys($response->json('relations.company.relations'));
+        $this->assertSame(['address'], $companyRelations);
+    }
+
+    #[Test]
+    public function rejects_a_requested_relation_forbidden_in_another_case()
+    {
+        config(['api-query-builder.global_forbidden_relations' => ['company']]);
+
+        $this->withoutExceptionHandling();
+        $this->expectException(\PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException::class);
+
+        $this->getJson('/api-query-builder/tests/schema?relations[]=COMPANY');
+    }
+
     private function getSchemaPayload(): array
     {
         $response = $this->getJson('/api-query-builder/tests/schema');
