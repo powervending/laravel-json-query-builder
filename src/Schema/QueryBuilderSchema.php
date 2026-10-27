@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\{Config, Schema};
 use PowerVending\LaravelApiQueryBuilder\CategorizedValues;
 use PowerVending\LaravelApiQueryBuilder\Config\{ModelConfig, OperatorsConfig};
 use PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException;
-use PowerVending\LaravelApiQueryBuilder\Support\RelationPath;
+use PowerVending\LaravelApiQueryBuilder\Support\{ForbiddenColumns, RelationPath};
 
 class QueryBuilderSchema
 {
@@ -121,7 +121,7 @@ class QueryBuilderSchema
         foreach ($table_columns as $column) {
             $column_name = $column['name'];
 
-            if (in_array($column_name, $forbidden_columns)) {
+            if (ForbiddenColumns::contains($forbidden_columns, $column_name)) {
                 continue;
             }
 
@@ -151,7 +151,7 @@ class QueryBuilderSchema
         $table_columns = Schema::getColumns($table);
 
         foreach ($table_columns as $column) {
-            if (!in_array($column['name'], $forbidden_columns)) {
+            if (!ForbiddenColumns::contains($forbidden_columns, $column['name'])) {
                 $sortable[] = $column['name'];
             }
         }

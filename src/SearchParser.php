@@ -7,7 +7,7 @@ namespace PowerVending\LaravelApiQueryBuilder;
 use Illuminate\Support\Facades\Config;
 use PowerVending\LaravelApiQueryBuilder\Config\{ModelConfig, OperatorsConfig};
 use PowerVending\LaravelApiQueryBuilder\Exceptions\ApiQueryBuilderException;
-use PowerVending\LaravelApiQueryBuilder\Support\RelationGuard;
+use PowerVending\LaravelApiQueryBuilder\Support\{ForbiddenColumns, RelationGuard, RelationPath};
 use PowerVending\LaravelApiQueryBuilder\Traits\CleansValues;
 
 class SearchParser implements SearchParserInterface
@@ -34,6 +34,11 @@ class SearchParser implements SearchParserInterface
     private bool $from_primary_key;
 
     /**
+     * The column as requested, before the primary key gets qualified with the table.
+     */
+    private string $requested_column;
+
+    /**
      * Search constructor.
      *
      * @param  ModelConfig  $modelConfig
@@ -49,6 +54,7 @@ class SearchParser implements SearchParserInterface
         $this->from_primary_key = $modelConfig->isPrimaryKey($column);
         $this->column = $this->from_primary_key ? $modelConfig->getPrimaryColumn() : $column;
         $this->argument = $argument;
+        $this->requested_column = $column;
 
         $this->checkForForbiddenColumns();
 
@@ -225,17 +231,33 @@ class SearchParser implements SearchParserInterface
     }
 
     /**
-     * Check if global forbidden key is used.
+     * Check if a forbidden column is used: one of this model's or, for 'relation.column', one of
+     * the related model's. Names are compared the way the database resolves them (ForbiddenColumns).
      *
      * @throws ApiQueryBuilderException
      */
     protected function checkForForbiddenColumns()
     {
-        $forbiddenKeys = Config::get('api-query-builder.global_forbidden_columns');
-        $forbiddenKeys = $this->modelConfig->getForbidden($forbiddenKeys);
+        $column = $this->requested_column;
+        $globalForbiddenKeys = (array) Config::get('api-query-builder.global_forbidden_columns', []);
+        $forbiddenKeys = $this->modelConfig->getForbidden($globalForbiddenKeys);
 
-        if (in_array($this->column, $forbiddenKeys)) {
-            throw new ApiQueryBuilderException("Searching by '$this->column' field is forbidden. Check the configuration if this is not a desirable behavior.");
+        if (ForbiddenColumns::contains($forbiddenKeys, $column)) {
+            throw new ApiQueryBuilderException("Searching by '$column' field is forbidden. Check the configuration if this is not a desirable behavior.");
+        }
+
+        if (!$this->isModelRelation()) {
+            return;
+        }
+
+        // The callback drops every '!' before following the relations, so the same is done here.
+        $relationParts = explode('.', str_replace('!', '', $column));
+        $relatedColumn = array_pop($relationParts);
+        $relatedModel = RelationPath::resolve($this->modelConfig->getModel(), implode('.', $relationParts))->relatedModel();
+        $relatedForbiddenKeys = (new ModelConfig($relatedModel))->getForbidden($globalForbiddenKeys);
+
+        if (ForbiddenColumns::contains($relatedForbiddenKeys, $relatedColumn)) {
+            throw new ApiQueryBuilderException("Searching by '$column' field is forbidden. Check the configuration if this is not a desirable behavior.");
         }
     }
 }

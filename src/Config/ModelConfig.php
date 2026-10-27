@@ -155,7 +155,8 @@ class ModelConfig
         if ($guarded[0] != '*') {
             $forbiddenKeys = array_merge($forbiddenKeys, $guarded);
         } elseif (count($fillable) > 0) {
-            $forbiddenKeys = array_diff(array_keys($this->getModelColumns()), $fillable);
+            // Added to the list, like the guarded columns above: replacing it dropped the global forbidden columns.
+            $forbiddenKeys = array_merge($forbiddenKeys, array_diff(array_keys($this->getModelColumns()), $fillable));
         }
 
         return $forbiddenKeys;
