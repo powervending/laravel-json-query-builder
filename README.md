@@ -12,6 +12,7 @@
 8. [Uso básico](#uso-básico)
 9. [Parâmetros disponíveis](#parâmetros-disponíveis)
 10. [Trabalhando com relacionamentos](#trabalhando-com-relacionamentos)
+    - [Quais métodos contam como relacionamento](#quais-métodos-contam-como-relacionamento)
     - [Sub-search nested (busca aninhada)](#sub-search-nested-busca-aninhada)
     - [Falsos positivos na notação com ponto](#falsos-positivos-na-notação-com-ponto)
     - [Guia de decisão: notação com ponto vs. sub-search nested](#guia-de-decisão-notação-com-ponto-vs-sub-search-nested)
@@ -250,6 +251,15 @@ class User extends Model
 
 **IMPORTANTE:** As três fontes são mescladas (união). Se quiser usar apenas config, não defina `$apiQueryBuilderForbiddenColumns` na model.
 
+**Como a coluna é comparada (desde a 1.2.1):**
+
+- Sem diferenciar maiúsculas de minúsculas, do jeito que o MariaDB/MySQL resolvem o nome da coluna: proibir `path` também bloqueia `PATH`, `Path` e `pıth` (o "ı" sem ponto, que o banco lê como `i`). A lista pode ser escrita em qualquer caixa.
+- Um caminho JSON lê a coluna antes do `->`: proibir `metadata` também bloqueia `metadata->token`.
+- A chave primária também pode ser proibida (`id`).
+- Em `relacao.coluna`, a coluna é verificada contra as colunas proibidas do model relacionado, e a chave inteira contra as do model consultado (onde uma entrada `company.name` continua valendo).
+- O `order_by` respeita as mesmas colunas proibidas que o `search` (veja [order_by](#3-order_by-ordenação)).
+- Com `eloquent_exclusion` em um model que usa `$fillable`, as colunas fora do `$fillable` são somadas às proibidas globais (até a 1.2.0 elas substituíam a lista global).
+
 ### Configurando relacionamentos proibidos
 
 Assim como colunas, você pode bloquear relacionamentos específicos para evitar que o schema os auto-descubra ou que o frontend peça carregamento deles.
@@ -292,6 +302,15 @@ class User extends Model
 As três fontes são mescladas (união): `global_forbidden_relations`, `model_options[Model::class]['forbidden_relations']` e `$apiQueryBuilderForbiddenRelations`.
 
 Relacionamentos proibidos são tratados como inexistentes: o schema não os carrega automaticamente e qualquer tentativa de requestar esses relacionamentos gera erro de relation not found.
+
+**Como o relacionamento é comparado (desde a 1.2.1):**
+
+- Cada relação do caminho é comparada sem diferenciar maiúsculas de minúsculas, depois da mesma conversão para camelCase aplicada ao pedido, porque o PHP resolve nomes de método assim: proibir `terminals` também bloqueia `TERMINALS`, `terminalS`, `term-inals` e `terminal_s`. A lista pode ser escrita em camelCase ou snake_case.
+- Uma entrada com ponto proíbe a última relação quando ela é alcançada pelas anteriores. Com `company.users`, ficam bloqueados `relations[]=company.users`, `search[company.users.name]`, `order_by[company.users.name]` e o mesmo caminho dividido em consultas aninhadas (`search[company][search][users.name]`, `relations[][company][relations][]=users`). `company` e `company.address` continuam liberados, e `users` também, quando a consulta começa no próprio model de `company`.
+- A lista global vale em qualquer nível do caminho; a lista de um model (`model_options` ou `$apiQueryBuilderForbiddenRelations`) vale a partir daquele model.
+- O `order_by` respeita as mesmas regras que o `search`.
+
+Quem cria um `ApiQuery` à mão para rodar dentro de uma relação pode repassar o que ainda está proibido abaixo dela no terceiro argumento: `new ApiQuery($builder, $input, ['users'])`. Os parâmetros do próprio pacote (sub-search e `relations` com configuração) já fazem isso.
 
 ### Passo 5: Configurar estrutura de rotas do pacote
 
@@ -404,10 +423,11 @@ GET /api-query-builder/products/schema?relations[]=category.parent
 
 Comportamento de `relations`:
 
-1. Sem `relations`: **auto-descobre e carrega automaticamente todas as relações públicas do modelo**
+1. Sem `relations`: **auto-descobre e carrega automaticamente todas as relações públicas do modelo** (só os métodos que [contam como relacionamento](#quais-métodos-contam-como-relacionamento); nenhum outro método do model é chamado)
 2. `relations[]` informado: adiciona essas relações ao resultado (mescla com as auto-descobertas)
 3. Para cada caminho enviado em `relations[]`, o schema carrega **somente o primeiro nível** de cada nó do caminho
-4. Relação inexistente: lança erro de validação de relação (tratável pelo Handler da aplicação)
+4. Relação inexistente, proibida ou que não conta como relacionamento: lança erro de validação de relação (tratável pelo Handler da aplicação)
+5. Ao expandir um caminho, as relações que um caminho proibido com ponto (ex.: `company.users`) bloqueia ficam de fora, sem erro
 
 Exemplo:
 
@@ -1191,6 +1211,10 @@ tabela já presente em algum `JOIN` da query, ele é respeitado e nenhum `JOIN` 
 Caso o prefixo não seja uma tabela conhecida da query, ele é interpretado como um relacionamento
 (veja [Ordenação por relacionamento](#ordenação-por-relacionamento)).
 
+**Colunas e relacionamentos proibidos:**
+
+Desde a 1.2.1 o `order_by` respeita as mesmas colunas proibidas e os mesmos relacionamentos proibidos que o `search` (veja [Passo 4](#passo-4-configurar-colunas-proibidas-segurança) e [Configurando relacionamentos proibidos](#configurando-relacionamentos-proibidos)): ordenar por uma coluna revela a ordem dos valores dela, e com isso os próprios valores. Em `relacao.coluna`, a coluna é verificada contra o model relacionado. Em `tabela.coluna`, contra o model consultado quando a tabela é a dele, e contra o model da relação quando a tabela veio de um `order_by` anterior. Em uma tabela que a própria aplicação uniu com `join()`, o pacote não sabe qual é o model, então valem só a lista global e as entradas `tabela.coluna` do model consultado. As verificações acontecem antes de qualquer `JOIN` ser adicionado.
+
 Quando a mesma tabela precisa ser incluída mais de uma vez — relacionamentos auto-referenciados
 (`parent.name`) ou dois relacionamentos apontando para a mesma tabela (`created_by.name` e
 `updated_by.name`) — o pacote gera um alias (`authors`, `authors_2`, ...) para cada `JOIN`:
@@ -1475,6 +1499,34 @@ $query->doesntHave('orders')->doesntHave('reviews');
 
 O pacote suporta **busca**, **ordenação** e **carregamento** através de relacionamentos Eloquent usando notação de ponto (dot notation).
 
+### Quais métodos contam como relacionamento
+
+Os nomes de relacionamento vêm da requisição (`relations`, `doesnt_have_relations`, as chaves de `search` e de `order_by`, o `relations[]` da rota de schema), e o pacote chama o método com esse nome, assim como o Laravel faz dentro de `with()`, `whereHas()` e `doesntHave()`. Por isso, desde a 1.2.1, o pacote decide **antes de chamar** se o método é um relacionamento. Ele precisa:
+
+1. ser público, não estático e não exigir argumentos;
+2. não ser um método do próprio `Illuminate\Database\Eloquent\Model`;
+3. declarar um tipo de retorno de relacionamento (`BelongsTo`, `HasMany`, `?BelongsTo`, `BelongsTo|HasOne`, qualquer subclasse de `Relation`) **ou**, sem tipo de retorno, estar escrito no corpo da própria classe do model.
+
+Sem tipo de retorno, um método herdado de uma classe pai ou trazido por uma trait nunca é chamado, e o pedido recebe o erro de relação inexistente. É isso que impede `relations[]=unguard`, `save`, `touch`, `restore` ou `forceDelete` (da `SoftDeletes`) de rodarem: até a 1.2.0 eles eram executados antes de o pacote descobrir que não eram relacionamentos, e o `unguard()` ficava ligado no worker do Octane até ele reiniciar.
+
+Um relacionamento que vive em uma trait ou em um model pai precisa declarar o tipo de retorno:
+
+```php
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+trait BelongsToCompany
+{
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+}
+```
+
+Um método público, sem argumentos obrigatórios e sem tipo de retorno, escrito no corpo do model, ainda é chamado para conferir se devolve um relacionamento. Se um método assim tiver efeito colateral, declare o tipo de retorno dele: qualquer tipo que não seja de relacionamento o exclui sem chamá-lo.
+
+O nome enviado é resolvido sem diferenciar maiúsculas de minúsculas, como no PHP, e o Eloquent recebe o nome declarado do método: `relations[]=COMPANY` carrega `company`. Relacionamentos dinâmicos (`resolveRelationUsing()`) não são aceitos, como já não eram.
+
 ### Tipos de relacionamentos suportados
 
 - `BelongsTo` (Pertence a)
@@ -1752,7 +1804,7 @@ class Product extends Model
 **O que acontece internamente:**
 
 1. O pacote detecta que `brand.name` é um relacionamento
-2. Verifica se o método `brand()` existe no model
+2. Verifica se `brand` [conta como relacionamento](#quais-métodos-contam-como-relacionamento) do model e não está proibido, e se `name` não é uma coluna proibida de `Brand`
 3. Faz um `LEFT JOIN` com a tabela `brands`
 4. Ordena pelo campo `name` da tabela relacionada
 
@@ -2845,13 +2897,14 @@ Quando uma requisição contém parâmetros inválidos, o pacote lança exceçõ
 
 **Exceção:** `InvalidRelationException`
 
-**Causa:** Foi informado um relacionamento que não existe no model (ou em algum nível de relacionamento aninhado).
+**Causa:** Foi informado um relacionamento que não existe no model (ou em algum nível de relacionamento aninhado), que está proibido, ou um método que não [conta como relacionamento](#quais-métodos-contam-como-relacionamento).
 
 **Situações em que pode ocorrer:**
 
 1. No parâmetro `relations`.
 2. No parâmetro `search` quando a chave representa relacionamento (ex.: sub-search em objeto ou notação com ponto como `relation.column`).
 3. No parâmetro `doesnt_have_relations`.
+4. No `relations[]` da rota de schema.
 
 **Exemplos que causam o erro:**
 
@@ -2892,6 +2945,38 @@ Quando uma requisição contém parâmetros inválidos, o pacote lança exceçõ
 1. Verifique o nome da relação no model Eloquent e use o nome correto.
 2. Em relações aninhadas, valide cada segmento do caminho (ex.: `orders.items.product`).
 3. Se necessário, padronize o nome enviado pelo frontend para o método real da relação no backend.
+
+---
+
+### `Relation '<RELATION>' does not exist while ordering by '<COLUMN>'.`
+
+**Exceção:** `ApiQueryBuilderException`
+
+**Causa:** O caminho de um `order_by` (`relacao.coluna`) passa por um relacionamento que não existe, que está proibido ou por um método que não [conta como relacionamento](#quais-métodos-contam-como-relacionamento).
+
+**Exemplo que causa o erro:**
+```json
+{"order_by": {"unknown_relation.name": "asc"}}
+```
+
+**Solução:** Use o nome de um relacionamento permitido do model. Se o relacionamento vive em uma trait ou em um model pai, declare o tipo de retorno dele.
+
+---
+
+### `Searching by '<COLUMN>' field is forbidden. Check the configuration if this is not a desirable behavior.`
+
+### `Ordering by '<COLUMN>' field is forbidden. Check the configuration if this is not a desirable behavior.`
+
+**Exceção:** `ApiQueryBuilderException`
+
+**Causa:** A coluna do `search` ou do `order_by` está entre as colunas proibidas: as globais, as do model consultado ou, em `relacao.coluna`, as do model relacionado. A comparação não diferencia maiúsculas de minúsculas e olha a coluna antes de um caminho JSON (`coluna->chave`).
+
+**Exemplo que causa o erro** (com `password` proibida):
+```json
+{"search": {"PASSWORD": "EQ:x"}, "order_by": {"user.password": "asc"}}
+```
+
+**Solução:** Não filtre nem ordene por colunas proibidas. Se a coluna deveria ser liberada, ajuste `global_forbidden_columns`, `model_options[Model::class]['forbidden_columns']` ou `$apiQueryBuilderForbiddenColumns`.
 
 ---
 

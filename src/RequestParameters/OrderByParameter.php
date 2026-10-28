@@ -7,13 +7,21 @@ namespace PowerVending\LaravelApiQueryBuilder\RequestParameters;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany, HasMany, HasOneOrMany, MorphMany, MorphOneOrMany, MorphTo, MorphToMany, Relation};
-use Illuminate\Support\Str;
-use PowerVending\LaravelApiQueryBuilder\Exceptions\ApiQueryBuilderException;
-use PowerVending\LaravelApiQueryBuilder\Support\ColumnQualifier;
+use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
+use PowerVending\LaravelApiQueryBuilder\Exceptions\{ApiQueryBuilderException, InvalidRelationException};
+use PowerVending\LaravelApiQueryBuilder\Support\{ColumnQualifier, ForbiddenColumns, RelationPath};
 
 class OrderByParameter extends AbstractParameter
 {
     protected array $joinedRelations = [];
+
+    /**
+     * Model behind each table alias this parameter joined, keyed by the lower-cased alias, so a
+     * later 'alias.column' entry is checked against that model's forbidden columns.
+     *
+     * @var array<string, Model>
+     */
+    protected array $joinedModels = [];
 
     protected array $joinedPivots = [];
 
@@ -108,12 +116,16 @@ class OrderByParameter extends AbstractParameter
         return [$column, $direction];
     }
 
+    /**
+     * @throws ApiQueryBuilderException
+     */
     protected function appendSingle(string $column, string $direction): void
     {
         // Check if column contains a dot (relation.column or relation.relation.column...)
         if (str_contains($column, '.')) {
             // Already prefixed with the parent table or with a table joined by the query.
             if (ColumnQualifier::isQualifiedWithKnownTable($this->builder, $column)) {
+                $this->assertQualifiedColumnIsNotForbidden($column);
                 $this->builder->orderBy($column, $direction);
                 return;
             }
@@ -122,45 +134,65 @@ class OrderByParameter extends AbstractParameter
             return;
         }
 
+        $this->assertColumnIsNotForbidden($this->builder->getModel(), $column, $column);
         $this->builder->orderBy(ColumnQualifier::qualify($this->builder, $column), $direction);
     }
 
     /**
      * Handle ordering by a related column.
      *
+     * Every relation of the path and the final column go through the same checks as a search:
+     * a forbidden relation is reported as missing, a forbidden column of the related model is
+     * rejected. They run before any join is added to the query.
+     *
      * @param  string  $column  The column in format "relation.column" or "relation.relation.column"
      * @param  string  $direction  The sort direction
      * @return void
+     *
+     * @throws ApiQueryBuilderException
      */
     protected function appendRelationOrder(string $column, string $direction): void
     {
         $parts = array_values(array_filter(explode('.', $column), fn ($p) => $p !== ''));
 
         if (count($parts) < 2) {
+            $this->assertColumnIsNotForbidden($this->builder->getModel(), $parts[0] ?? $column, $column);
             $this->builder->orderBy(ColumnQualifier::qualify($this->builder, $column), $direction);
             return;
         }
 
         $orderColumn = array_pop($parts);
         $relationParts = $parts;
+        $rootModel = $this->builder->getModel();
 
-        $parentModel = $this->builder->getModel();
+        if ($rootModel === null) {
+            throw new ApiQueryBuilderException("Relation '{$relationParts[0]}' does not exist while ordering by '$column'.");
+        }
+
+        // A dotted entry in the queried model's own list ('company.name') applies, as in a search.
+        $this->assertColumnIsNotForbidden($rootModel, $column, $column);
+
+        $relationPath = RelationPath::from($rootModel, $this->forbiddenRelations);
+        $relations = [];
+
+        foreach ($relationParts as $relationPart) {
+            $relation = $this->followRelationOrFail($relationPath, $relationPart, $column);
+            $relations[$relationPath->name()] = $relation;
+        }
+
+        $this->assertColumnIsNotForbidden($relationPath->relatedModel(), $orderColumn, $column);
+
         $parentAlias = $this->parentAlias();
-
         $needsGroupBy = false;
 
-        foreach ($relationParts as $index => $relationPart) {
-            $relationMethod = Str::camel($relationPart);
-
-            $relation = $this->resolveRelationOrFail($parentModel, $relationMethod, $column);
-
-            $pathKey = $this->relationPathKey($relationParts, $index);
+        foreach ($relations as $pathKey => $relation) {
             $relatedAlias = $this->joinedRelations[$pathKey] ?? null;
 
             if (!$relatedAlias) {
                 $relatedAlias = $this->reserveAlias($this->relationTable($relation));
                 $this->joinRelationInternal($relation, $parentAlias, $relatedAlias, $pathKey);
                 $this->joinedRelations[$pathKey] = $relatedAlias;
+                $this->joinedModels[strtolower($relatedAlias)] = $relation->getRelated();
             }
 
             if ($this->isToManyRelation($relation)) {
@@ -168,7 +200,6 @@ class OrderByParameter extends AbstractParameter
             }
 
             $parentAlias = $relatedAlias;
-            $parentModel = $relation->getRelated();
         }
 
         $this->ensureSelectParentTable();
@@ -281,36 +312,63 @@ class OrderByParameter extends AbstractParameter
     }
 
     /**
-     * Resolve a relation method into a Relation instance or throw an ApiQueryBuilderException.
+     * Follow one relation of the path or throw an ApiQueryBuilderException.
+     *
+     * RelationPath only calls the method once RelationGuard accepts it as a relation, and reports
+     * a forbidden relation as missing.
+     *
+     * @throws ApiQueryBuilderException
      */
-    protected function resolveRelationOrFail(Model $model, string $relationMethod, string $originalColumn): Relation
+    protected function followRelationOrFail(RelationPath $relationPath, string $relationPart, string $originalColumn): Relation
     {
-        if (!method_exists($model, $relationMethod)) {
-            throw new ApiQueryBuilderException("Relation '$relationMethod' does not exist while ordering by '$originalColumn'.");
-        }
-
         try {
-            $relation = $model->$relationMethod();
-        } catch (\Throwable $e) {
-            throw new ApiQueryBuilderException(
-                "Relation '$relationMethod' could not be resolved while ordering by '$originalColumn'.",
-                0,
-                $e
-            );
+            return $relationPath->through($relationPart);
+        } catch (InvalidRelationException) {
+            throw new ApiQueryBuilderException("Relation '$relationPart' does not exist while ordering by '$originalColumn'.");
         }
-
-        if (!$relation instanceof Relation) {
-            throw new ApiQueryBuilderException("Method '$relationMethod' is not a valid Eloquent relation while ordering by '$originalColumn'.");
-        }
-
-        return $relation;
     }
 
-    protected function relationPathKey(array $relationParts, int $index): string
+    /**
+     * Reject a column forbidden for the model, or one of the global ones when the model is unknown.
+     *
+     * @throws ApiQueryBuilderException
+     */
+    protected function assertColumnIsNotForbidden(?Model $model, string $column, string $originalColumn): void
     {
-        $slice = array_slice($relationParts, 0, $index + 1);
-        $slice = array_map(fn ($p) => Str::camel($p), $slice);
-        return implode('.', $slice);
+        $globalForbidden = (array) config('api-query-builder.global_forbidden_columns', []);
+        $forbidden = $model === null ? $globalForbidden : (new ModelConfig($model))->getForbidden($globalForbidden);
+
+        if (ForbiddenColumns::contains($forbidden, $column)) {
+            throw new ApiQueryBuilderException(
+                "Ordering by '$originalColumn' field is forbidden. Check the configuration if this is not a desirable behavior."
+            );
+        }
+    }
+
+    /**
+     * Check a 'table.column' entry against the model behind the table: the queried model for its
+     * own table, the related model for a table this parameter joined. A table the application
+     * joined itself has no known model, so only the global list and the queried model's
+     * 'table.column' entries apply to it.
+     *
+     * @throws ApiQueryBuilderException
+     */
+    protected function assertQualifiedColumnIsNotForbidden(string $column): void
+    {
+        $rootModel = $this->builder->getModel();
+        $separator = strrpos($column, '.');
+        $table = strtolower(trim(substr($column, 0, $separator), "`\"[]' "));
+        $columnName = substr($column, $separator + 1);
+
+        if ($rootModel !== null) {
+            $this->assertColumnIsNotForbidden($rootModel, $column, $column);
+        }
+
+        $queriedTable = strtolower((string) ColumnQualifier::tableAlias($this->builder));
+        $isQueriedTable = $queriedTable !== '' && ($table === $queriedTable || str_ends_with($queriedTable, '.' . $table));
+        $owner = $isQueriedTable ? $rootModel : ($this->joinedModels[$table] ?? null);
+
+        $this->assertColumnIsNotForbidden($owner, $columnName, $column);
     }
 
     protected function relationTable(Relation $relation): string

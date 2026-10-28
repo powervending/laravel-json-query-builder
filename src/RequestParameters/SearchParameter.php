@@ -80,10 +80,10 @@ class SearchParameter extends AbstractParameter
 
             if ($this->hasSubSearch($key, $value)) {
                 // If query has sub-search, it is a relation for sure.
-                $normalizedRelation = $this->assertRelationExists($key);
+                $relationPath = $this->resolveRelationPath($key);
 
-                $builder->whereHas($normalizedRelation, function ($query) use ($value) {
-                    $jsonQuery = new ApiQuery($query, $value);
+                $builder->whereHas($relationPath->name(), function ($query) use ($value, $relationPath) {
+                    $jsonQuery = new ApiQuery($query, $value, $relationPath->forbiddenRelationsBelow());
                     $jsonQuery->search();
                 });
                 continue;

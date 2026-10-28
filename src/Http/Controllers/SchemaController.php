@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace PowerVending\LaravelApiQueryBuilder\Http\Controllers;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Str;
@@ -13,7 +12,7 @@ use PowerVending\LaravelApiQueryBuilder\Config\ModelConfig;
 use PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException;
 use PowerVending\LaravelApiQueryBuilder\Http\Requests\SchemaRequest;
 use PowerVending\LaravelApiQueryBuilder\Schema\QueryBuilderSchema;
-use PowerVending\LaravelApiQueryBuilder\Support\RelationMethodNormalizer;
+use PowerVending\LaravelApiQueryBuilder\Support\{RelationGuard, RelationPath};
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class SchemaController
@@ -81,14 +80,9 @@ class SchemaController
                 continue;
             }
 
-            try {
-                $return_value = $model->{$method->getName()}();
-
-                if ($return_value instanceof Relation) {
-                    $relations[] = Str::snake($method->getName());
-                }
-            } catch (\Throwable) {
-                continue;
+            // Only relation methods are called: a trait's restore() or forceDelete() would run otherwise.
+            if (RelationGuard::relation($model, $method->getName()) !== null) {
+                $relations[] = Str::snake($method->getName());
             }
         }
 
@@ -112,7 +106,10 @@ class SchemaController
                 }
 
                 foreach ($this->discoverModelRelations($related_model) as $child_relation) {
-                    $relations[] = $prefix . '.' . $child_relation;
+                    // A dotted forbidden path ('company.users') is left out here, not reported as an error.
+                    if ($this->resolveRelationPathModel($model, $prefix . '.' . $child_relation) !== null) {
+                        $relations[] = $prefix . '.' . $child_relation;
+                    }
                 }
             }
         }
@@ -134,41 +131,11 @@ class SchemaController
 
     private function resolveRelationPathModel(Model $model, string $path): ?Model
     {
-        $segments = array_values(array_filter(explode('.', $path), fn (string $segment) => $segment !== ''));
-
-        if ($segments === []) {
+        try {
+            return RelationPath::resolve($model, $path)->relatedModel();
+        } catch (InvalidRelationException) {
             return null;
         }
-
-        $current_model = $model;
-        $globalForbiddenRelations = Config::get('api-query-builder.global_forbidden_relations', []);
-
-        foreach ($segments as $segment) {
-            $method = RelationMethodNormalizer::normalize($segment);
-            $modelConfig = new ModelConfig($current_model);
-
-            if (
-                $method === null
-                || $modelConfig->isRelationForbidden($method, $globalForbiddenRelations)
-                || !method_exists($current_model, $method)
-            ) {
-                return null;
-            }
-
-            try {
-                $relation = $current_model->{$method}();
-            } catch (\Throwable) {
-                return null;
-            }
-
-            if (!$relation instanceof Relation) {
-                return null;
-            }
-
-            $current_model = $relation->getRelated();
-        }
-
-        return $current_model;
     }
 
     private function normalizeRelationPaths(array $relations): array

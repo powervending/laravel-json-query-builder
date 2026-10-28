@@ -7,6 +7,7 @@ namespace PowerVending\LaravelApiQueryBuilder;
 use Illuminate\Support\Facades\Config;
 use PowerVending\LaravelApiQueryBuilder\Config\{ModelConfig, OperatorsConfig};
 use PowerVending\LaravelApiQueryBuilder\Exceptions\ApiQueryBuilderException;
+use PowerVending\LaravelApiQueryBuilder\Support\ForbiddenColumns;
 use PowerVending\LaravelApiQueryBuilder\Traits\CleansValues;
 
 class CustomFieldSearchParser implements SearchParserInterface
@@ -149,10 +150,10 @@ class CustomFieldSearchParser implements SearchParserInterface
      */
     protected function checkForForbiddenColumns()
     {
-        $forbiddenKeys = Config::get('api-query-builder.global_forbidden_columns');
+        $forbiddenKeys = (array) Config::get('api-query-builder.global_forbidden_columns', []);
         $forbiddenKeys = $this->modelConfig->getForbidden($forbiddenKeys);
 
-        if (in_array($this->column, $forbiddenKeys)) {
+        if (ForbiddenColumns::contains($forbiddenKeys, $this->column)) {
             throw new ApiQueryBuilderException("Searching by '$this->column' field is forbidden. Check the configuration if this is not a desirable behavior.");
         }
     }

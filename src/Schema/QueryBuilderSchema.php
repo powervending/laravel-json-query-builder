@@ -5,12 +5,11 @@ declare(strict_types = 1);
 namespace PowerVending\LaravelApiQueryBuilder\Schema;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\{Config, Schema};
 use PowerVending\LaravelApiQueryBuilder\CategorizedValues;
 use PowerVending\LaravelApiQueryBuilder\Config\{ModelConfig, OperatorsConfig};
 use PowerVending\LaravelApiQueryBuilder\Exceptions\InvalidRelationException;
-use PowerVending\LaravelApiQueryBuilder\Support\RelationMethodNormalizer;
+use PowerVending\LaravelApiQueryBuilder\Support\{ForbiddenColumns, RelationPath};
 
 class QueryBuilderSchema
 {
@@ -78,6 +77,8 @@ class QueryBuilderSchema
     /**
      * Append one dot-notation relation path (e.g. "configurations.configuration")
      * into the nested relations tree.
+     *
+     * @throws InvalidRelationException when a relation of the path is forbidden or is not a relation
      */
     private static function appendRelationPath(Model $model, array &$relations_schema, string $path): void
     {
@@ -87,19 +88,11 @@ class QueryBuilderSchema
             return;
         }
 
-        $current_model = $model;
+        $relation_path = RelationPath::from($model);
         $current_level = &$relations_schema;
 
         foreach ($segments as $segment) {
-            $related_model = self::resolveSingleRelation($current_model, $segment);
-
-            if ($related_model === null) {
-                $model_class = get_class($current_model);
-
-                throw new InvalidRelationException(
-                    "Relation '$segment' does not exist on model '$model_class'."
-                );
-            }
+            $related_model = $relation_path->through($segment)->getRelated();
 
             if (!isset($current_level[$segment])) {
                 $current_level[$segment] = self::forRelatedModel($related_model);
@@ -109,35 +102,8 @@ class QueryBuilderSchema
                 $current_level[$segment]['relations'] = [];
             }
 
-            $current_model = $related_model;
             $current_level = &$current_level[$segment]['relations'];
         }
-    }
-
-    /**
-     * Resolve one relation segment on a model and return related model instance.
-     */
-    private static function resolveSingleRelation(Model $model, string $segment): ?Model
-    {
-        $method = RelationMethodNormalizer::normalize($segment);
-        $globalForbiddenRelations = Config::get('api-query-builder.global_forbidden_relations', []);
-        $modelConfig = new ModelConfig($model);
-
-        if ($method === null || $modelConfig->isRelationForbidden($method, $globalForbiddenRelations) || !method_exists($model, $method)) {
-            return null;
-        }
-
-        try {
-            $relation = $model->{$method}();
-        } catch (\Throwable) {
-            return null;
-        }
-
-        if (!$relation instanceof Relation) {
-            return null;
-        }
-
-        return $relation->getRelated();
     }
 
     private static function getSearchableColumns(Model $model, ModelConfig $model_config): array
@@ -155,7 +121,7 @@ class QueryBuilderSchema
         foreach ($table_columns as $column) {
             $column_name = $column['name'];
 
-            if (in_array($column_name, $forbidden_columns)) {
+            if (ForbiddenColumns::contains($forbidden_columns, $column_name)) {
                 continue;
             }
 
@@ -185,7 +151,7 @@ class QueryBuilderSchema
         $table_columns = Schema::getColumns($table);
 
         foreach ($table_columns as $column) {
-            if (!in_array($column['name'], $forbidden_columns)) {
+            if (!ForbiddenColumns::contains($forbidden_columns, $column['name'])) {
                 $sortable[] = $column['name'];
             }
         }

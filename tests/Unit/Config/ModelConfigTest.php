@@ -101,4 +101,44 @@ class ModelConfigTest extends TestCase
 
         $this->assertEquals(DynamicProperty::class, $modelConfig->getTypeFromCast('value'));
     }
+
+    #[Test]
+    public function compares_forbidden_relations_ignoring_case()
+    {
+        config(['api-query-builder.model_options' => [
+            get_class($this->model) => ['forbidden_relations' => ['terminals', 'audits']],
+        ]]);
+
+        $modelConfig = new ModelConfig($this->model);
+
+        foreach (['TERMINALS', 'tERMINALS', 'terminalS', 'term-inals', 'aUDITS', 'audit_s'] as $relation) {
+            $this->assertTrue($modelConfig->isRelationForbidden($relation), "'$relation' should be forbidden.");
+        }
+
+        $this->assertFalse($modelConfig->isRelationForbidden('companies'));
+    }
+
+    #[Test]
+    public function forbids_the_last_relation_of_a_dotted_entry_only_through_the_ones_before_it()
+    {
+        $modelConfig = new ModelConfig($this->model);
+        $global = ['company.users'];
+
+        $this->assertTrue($modelConfig->isRelationForbidden('company.users', $global));
+        $this->assertTrue($modelConfig->isRelationForbidden('Company.USERS', $global));
+        $this->assertTrue($modelConfig->isRelationForbidden('company.users.profile', $global));
+        $this->assertTrue($modelConfig->isRelationForbidden('terminal.company.users', $global));
+        $this->assertFalse($modelConfig->isRelationForbidden('company', $global));
+        $this->assertFalse($modelConfig->isRelationForbidden('company.address', $global));
+        $this->assertFalse($modelConfig->isRelationForbidden('users', $global));
+    }
+
+    #[Test]
+    public function forbids_everything_below_a_forbidden_relation()
+    {
+        $modelConfig = new ModelConfig($this->model);
+
+        $this->assertTrue($modelConfig->isRelationForbidden('company.users', ['company']));
+        $this->assertTrue($modelConfig->isRelationForbidden('COMPANY.address', ['company']));
+    }
 }
